@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
-<title>เพลเยอร์ YouTube (v14)</title>
+<title>เพลเยอร์ YouTube (v15)</title>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root{--fs:16px;--tw:96px;--split:54%;--bg:#0f0f14;--card:#1a1a22;--card2:#262633;--tx:#f4f4f7;--sub:#9a9aa8;--ac:#ff5a5f;--ac2:#ff8a5c}
@@ -31,7 +31,10 @@ button.on{background:var(--ac);color:#fff}
 .video:fullscreen .fs-lyr,.video:-webkit-full-screen .fs-lyr,.video.pseudo-fs .fs-lyr{display:flex !important;flex-direction:column;flex:0 0 auto;max-height:32vh;background:rgba(10,10,16,.95);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.15);padding:6px 12px 10px;z-index:20}
 .video.no-fs-lyr .fs-lyr{display:none !important}
 .fs-exit-btn{background:var(--ac) !important;color:#fff !important;font-weight:500}
-.fs-lyr-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;font-size:12px;color:var(--sub);flex-wrap:wrap}
+.fs-lyr-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;font-size:12px;color:var(--sub);flex-wrap:wrap;transition:opacity .28s ease,max-height .28s ease,margin .28s ease;opacity:1;max-height:90px;overflow:hidden}
+.video.fs-idle .fs-lyr-bar{opacity:0;max-height:0;margin-bottom:0;pointer-events:none}
+.fs-show-btn{display:none}
+.video.fs-idle .fs-show-btn{display:inline-flex !important;align-items:center;gap:4px;position:fixed;top:10px;right:12px;z-index:30;background:rgba(15,15,20,.78);color:#fff;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);font-size:11px;padding:4px 10px;min-height:26px;border-radius:999px;opacity:.85}
 .fs-lyr-title{color:var(--tx);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:90px}
 .fs-lyr-btns{display:flex;gap:4px;flex:none;flex-wrap:wrap}
 .fs-lyr-btns button{min-height:26px;padding:3px 8px;font-size:11px;border-radius:8px;background:rgba(255,255,255,.14)}
@@ -128,7 +131,7 @@ body.dex-mode .left,body.dex-mode .right{height:100%;overflow-y:auto;padding-top
 <body>
 <div class="app">
  <div class="left"><div class="card">
-  <div class="video"><div class="yt-wrap"><div id="yt"></div></div><div class="fs-lyr" id="fs_lyr"><div class="fs-lyr-bar"><span class="fs-lyr-title" id="fs_lyr_title">เนื้อเพลง</span><div class="fs-lyr-btns"><button id="fs_zoom_btn" title="ขยายวิดีโอตัดขอบดำ">🔍 ขยาย</button><button id="fs_pos_btn" title="สลับตำแหน่งเนื้อร้อง ข้างขวา / ด้านล่าง">◫ ข้าง/ล่าง</button><button id="fs_lyr_slow" title="ช้าลง 0.5 วิ">-0.5วิ</button><button id="fs_lyr_fast" title="เร็วขึ้น 0.5 วิ">+0.5วิ</button><button id="fs_lyr_auto" class="on">↕ ออโต้</button><button id="fs_lyr_toggle">ซ่อนแถบ</button><button id="fs_exit" class="fs-exit-btn">✕ ออก</button></div></div><div class="fs-lyr-scroll" id="fs_lyr_box">กำลังโหลดเนื้อเพลง...</div></div></div>
+  <div class="video"><div class="yt-wrap"><div id="yt"></div></div><div class="fs-lyr" id="fs_lyr"><button class="fs-show-btn" id="fs_show_btns" title="แสดงปุ่มควบคุม">🎛 ปุ่ม</button><div class="fs-lyr-bar"><span class="fs-lyr-title" id="fs_lyr_title">เนื้อเพลง</span><div class="fs-lyr-btns"><button id="fs_zoom_btn" title="ขยายวิดีโอตัดขอบดำ">🔍 ขยาย</button><button id="fs_pos_btn" title="สลับตำแหน่งเนื้อร้อง ข้างขวา / ด้านล่าง">◫ ข้าง/ล่าง</button><button id="fs_lyr_slow" title="ช้าลง 0.5 วิ">-0.5วิ</button><button id="fs_lyr_fast" title="เร็วขึ้น 0.5 วิ">+0.5วิ</button><button id="fs_lyr_auto" class="on">↕ ออโต้</button><button id="fs_lyr_toggle">ซ่อนแถบ</button><button id="fs_exit" class="fs-exit-btn">✕ ออก</button></div></div><div class="fs-lyr-scroll" id="fs_lyr_box">กำลังโหลดเนื้อเพลง...</div></div></div>
   <div class="title" id="title">ยังไม่ได้เลือกเพลง</div>
   <div class="sub" id="sub">ค้นหาเพลงที่แท็บ "ค้นหา"</div>
   <div class="seek"><span id="cur">0:00</span><input type="range" id="bar" min="0" max="100" value="0" step="1"><span id="dur">0:00</span></div>
@@ -827,8 +830,32 @@ async function enterFull(){
  if(!isLikelyDex()){
   try{await screen.orientation.lock('landscape')}catch(e){}
  }
+ resetFsIdle();
 }
+let fsIdleTimer=null;
+function clearFsIdle(){
+ clearTimeout(fsIdleTimer);
+ fsIdleTimer=null;
+ const v=document.querySelector('.video');
+ if(v)v.classList.remove('fs-idle');
+}
+function resetFsIdle(){
+ const v=document.querySelector('.video');
+ if(!v)return;
+ v.classList.remove('fs-idle');
+ clearTimeout(fsIdleTimer);
+ if(isVideoFull()){
+  fsIdleTimer=setTimeout(()=>{
+   if(isVideoFull()&&document.querySelector('.video'))document.querySelector('.video').classList.add('fs-idle');
+  },5000);
+ }
+}
+['pointerdown','touchstart','mousemove','keydown'].forEach(ev=>{
+ document.addEventListener(ev,()=>{if(isVideoFull())resetFsIdle()},{passive:true});
+});
+
 async function exitFull(){
+ clearFsIdle();
  const v=document.querySelector('.video');
  v.classList.remove('pseudo-fs');
  try{
@@ -839,7 +866,7 @@ async function exitFull(){
 }
 $('fs').onclick=()=>{isVideoFull()?exitFull():enterFull()};
 $('fs_exit').onclick=()=>exitFull();
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){document.querySelector('.video').classList.remove('pseudo-fs');try{screen.orientation.unlock()}catch(e){}}});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){clearFsIdle();document.querySelector('.video').classList.remove('pseudo-fs');try{screen.orientation.unlock()}catch(e){}}});
 const ACC=[['#ff5a5f','#ff8a5c'],['#3b82f6','#22d3ee'],['#22c55e','#a3e635'],['#a855f7','#ec4899'],['#f59e0b','#facc15']];
 function applyCfg(){const r=document.documentElement;r.style.setProperty('--fs',cfg.fs+'px');r.style.setProperty('--tw',cfg.tw+'px');r.style.setProperty('--split',cfg.split+'%');
  const a=ACC[cfg.acc]||ACC[0];r.style.setProperty('--ac',a[0]);r.style.setProperty('--ac2',a[1]);r.className=cfg.theme==='dark'?'':cfg.theme}
