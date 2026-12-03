@@ -218,6 +218,7 @@ body.dex-mode .left,body.dex-mode .right{height:100%;overflow-y:auto;padding-top
     <button id="lyr_fast" title="เนื้อเพลงมาช้าไป (เร็วขึ้น 0.5 วิ)">+0.5วิ ⏩</button>
     <button id="lyr_auto" class="on" title="เลื่อนตามเพลงอัตโนมัติ">↕ ออโต้</button>
     <button id="lyr_alt" class="hide" title="สลับเนื้อเพลงอื่นที่ค้นพบ">🔄 สลับ</button>
+    <button id="lyr_edit" title="พิมพ์ชื่อเพลง/ศิลปินเองเพื่อค้นเนื้อเพลงใหม่">✏️ แก้คำค้น</button>
     <button id="lyr_gg" title="ค้นหาใน Google">🌐 ค้นหา</button>
    </div>
    <div class="lyr-body" id="lyr_text">กำลังค้นหาเนื้อเพลง...</div>
@@ -643,7 +644,7 @@ function cleanSongTitle(raw){
   .trim();
 }
 
-let lyricCandidates=[],lyricCandIdx=0;
+let lyricCandidates=[],lyricCandIdx=0,lyricTok=0;
 function applyLyricCandidate(idx,cleanTitle,vidDur){
  if(!lyricCandidates.length)return;
  lyricCandIdx=((idx%lyricCandidates.length)+lyricCandidates.length)%lyricCandidates.length;
@@ -664,11 +665,12 @@ function applyLyricCandidate(idx,cleanTitle,vidDur){
  renderLyricsContent(cand.plainLyrics||'',cand.syncedLyrics||'',label);
 }
 
-async function fetchLyrics(silentTab=false){
+async function fetchLyrics(silentTab=false,overrideTitle=''){
  const it=cur>=0?items[cur]:null;
  if(!it){toast('กรุณาเลือกเพลงก่อน');return}
+ const myTok=++lyricTok;
  if(!silentTab&&!document.fullscreenElement)tab(4);
- const rawTitle=it.title;
+ const rawTitle=overrideTitle||LS.get('lyrq_'+it.id)||it.title;
  const clean=cleanSongTitle(rawTitle)||rawTitle;
  syncedLines=[];
  activeLyricIdx=-1;
@@ -688,8 +690,23 @@ async function fetchLyrics(silentTab=false){
  const vidDur=(ready&&player&&typeof player.getDuration==='function'?player.getDuration():0)||(it.dur||0);
  const wantAltVer=/live|สด|acoustic|remix|cover|คัฟเวอร์/i.test(rawTitle);
 
+ const nrm=t=>(t||'').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,'');
+ const titleN=nrm(rawTitle);
+ const words=rawTitle.split(/[-–—|\/,()\[\]]+|\s+/).map(nrm).filter(w=>w.length>=2);
+ const artistHit=x=>{const a=nrm(x.artistName);return a.length>=2&&titleN.includes(a)};
+ const matchLevel=x=>{
+  const t=nrm(x.trackName);
+  if(!t)return 0;
+  if(t.length>=2&&titleN.includes(t)&&(t.length>=5||artistHit(x)))return 2;
+  const a=nrm(x.artistName);
+  const hit=words.filter(w=>t.includes(w)||(a&&a.includes(w))).length;
+  return words.length&&hit/words.length>=0.6?1:0;
+ };
  const scoreItem=(x)=>{
   let s=0;
+  const ml=matchLevel(x);
+  s+=ml===2?150:ml===1?60:-300;
+  if(artistHit(x))s+=80;
   if(x.syncedLyrics)s+=100;
   const xName=((x.trackName||'')+' '+(x.artistName||'')).toLowerCase();
   const isAlt=/live|acoustic|remix|cover|instrumental|karaoke/.test(xName);
@@ -706,6 +723,7 @@ async function fetchLyrics(silentTab=false){
   if(!Array.isArray(arr))return;
   arr.forEach(x=>{
    if(!x||(!x.syncedLyrics&&!x.plainLyrics))return;
+    if(matchLevel(x)===0)return;
    const k=(x.trackName||'')+'|'+(x.artistName||'')+'|'+(x.syncedLyrics?'S':'P')+'|'+(x.plainLyrics||'').slice(0,40);
    if(seenKeys.has(k))return;
    seenKeys.add(k);
@@ -729,6 +747,7 @@ async function fetchLyrics(silentTab=false){
   try{
    const r=await fetch('https://lrclib.net/api/search?q='+encodeURIComponent(qStr));
    const arr=await r.json();
+   if(myTok!==lyricTok)return;
    pushCands(arr);
    if(lyricCandidates.some(c=>c.syncedLyrics&&(!vidDur||!c.duration||Math.abs(c.duration-vidDur)<=12)))break;
   }catch(e){}
@@ -739,7 +758,7 @@ async function fetchLyrics(silentTab=false){
   if(parts.length>=2){
    try{
     const r=await fetch('https://lrclib.net/api/search?track_name='+encodeURIComponent(parts[0])+'&artist_name='+encodeURIComponent(parts[1]));
-    pushCands(await r.json());
+    const aa=await r.json();if(myTok!==lyricTok)return;pushCands(aa);
    }catch(e){}
   }
  }
@@ -748,7 +767,8 @@ async function fetchLyrics(silentTab=false){
   try{
    const r=await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet&id='+it.id+'&key='+encodeURIComponent(key));
    const j=await r.json();
-   const desc=(j.items&&j.items[0]&&j.items[0].snippet&&j.items[0].snippet.description)||'';
+   if(myTok!==lyricTok)return;
+    const desc=(j.items&&j.items[0]&&j.items[0].snippet&&j.items[0].snippet.description)||'';
    const lines=desc.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
    const lyricLines=desc.split(/\r?\n/).filter(l=>!/https?:\/\/|facebook|instagram|tiktok|twitter|youtube\.com|line\s*:|ติดต่องาน|subscribe/i.test(l));
    const joined=lyricLines.join('\n').trim();
@@ -785,6 +805,15 @@ if($('lyr_alt'))$('lyr_alt').onclick=()=>{
  toast('สลับเป็นเนื้อเพลงชุดที่ '+(lyricCandIdx+1)+'/'+lyricCandidates.length);
 };
 
+$('lyr_edit').onclick=()=>{
+ const it=cur>=0?items[cur]:null;
+ if(!it){toast('กรุณาเลือกเพลงก่อน');return}
+ const def=LS.get('lyrq_'+it.id)||cleanSongTitle(it.title)||it.title;
+ const q=prompt('พิมพ์ "ศิลปิน - ชื่อเพลง" หรือชื่อเพลงที่ถูกต้อง (เว้นว่างเพื่อกลับเป็นชื่อคลิป)',def);
+ if(q===null)return;
+ if(q.trim())LS.set('lyrq_'+it.id,q.trim());else LS.del('lyrq_'+it.id);
+ fetchLyrics(true,q.trim());
+};
 $('lyr').onclick=()=>{
  if(activeTab===4){tab(lastTab);return}
  fetchLyrics();
