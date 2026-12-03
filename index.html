@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
-<title>เพลเยอร์ YouTube (v15)</title>
+<title>เพลเยอร์ YouTube (v16)</title>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root{--fs:16px;--tw:96px;--split:54%;--bg:#0f0f14;--card:#1a1a22;--card2:#262633;--tx:#f4f4f7;--sub:#9a9aa8;--ac:#ff5a5f;--ac2:#ff8a5c}
@@ -31,20 +31,22 @@ button.on{background:var(--ac);color:#fff}
 .video:fullscreen .fs-lyr,.video:-webkit-full-screen .fs-lyr,.video.pseudo-fs .fs-lyr{display:flex !important;flex-direction:column;flex:0 0 auto;max-height:32vh;background:rgba(10,10,16,.95);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.15);padding:6px 12px 10px;z-index:20}
 .video.no-fs-lyr .fs-lyr{display:none !important}
 .fs-exit-btn{background:var(--ac) !important;color:#fff !important;font-weight:500}
-.fs-lyr-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;font-size:12px;color:var(--sub);flex-wrap:wrap;transition:opacity .28s ease,max-height .28s ease,margin .28s ease;opacity:1;max-height:90px;overflow:hidden}
-.video.fs-idle .fs-lyr-bar{opacity:0;max-height:0;margin-bottom:0;pointer-events:none}
+.fs-lyr-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px;color:var(--sub);flex:0 0 auto;position:relative;z-index:25}
+.video.fs-idle .fs-lyr-bar{display:none !important}
 .fs-show-btn{display:none}
-.video.fs-idle .fs-show-btn{display:inline-flex !important;align-items:center;gap:4px;position:fixed;top:10px;right:12px;z-index:30;background:rgba(15,15,20,.78);color:#fff;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);font-size:11px;padding:4px 10px;min-height:26px;border-radius:999px;opacity:.85}
-.fs-lyr-title{color:var(--tx);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:90px}
-.fs-lyr-btns{display:flex;gap:4px;flex:none;flex-wrap:wrap}
-.fs-lyr-btns button{min-height:26px;padding:3px 8px;font-size:11px;border-radius:8px;background:rgba(255,255,255,.14)}
+.video.fs-idle .fs-show-btn{display:inline-flex !important;align-items:center;gap:4px;position:fixed;top:10px;right:12px;z-index:35;background:rgba(15,15,20,.82);color:#fff;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px);font-size:11px;padding:4px 10px;min-height:26px;border-radius:999px;opacity:.9;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.fs-lyr-title{color:var(--tx);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0}
+.fs-lyr-btns{display:flex;gap:3px;flex:0 0 auto;flex-wrap:nowrap;align-items:center}
+.fs-lyr-btns button{min-height:24px;padding:2px 6px;font-size:10px;border-radius:7px;background:rgba(255,255,255,.14);white-space:nowrap}
 .fs-lyr-btns button.on{background:var(--ac);color:#fff}
 .fs-lyr-scroll{flex:1 1 auto;max-height:24vh;overflow-y:auto;text-align:center;padding:2px 0}
 /* โหมดเต็มจอแนวนอน: แบ่งวิดีโอซ้าย (66%) + เนื้อร้องขวา (34%) เพื่อให้วิดีโอเต็มสัดส่วน 16:9 ไม่มีขอบดำซ้ายขวา */
 @media (orientation:landscape){
  .video:fullscreen:not(.fs-bottom),.video:-webkit-full-screen:not(.fs-bottom),.video.pseudo-fs:not(.fs-bottom){flex-direction:row !important}
  .video:fullscreen:not(.fs-bottom) .yt-wrap,.video:-webkit-full-screen:not(.fs-bottom) .yt-wrap,.video.pseudo-fs:not(.fs-bottom) .yt-wrap{flex:1 1 66% !important;width:66% !important;height:100% !important}
- .video:fullscreen:not(.fs-bottom) .fs-lyr,.video:-webkit-full-screen:not(.fs-bottom) .fs-lyr,.video.pseudo-fs:not(.fs-bottom) .fs-lyr{flex:0 0 34% !important;width:34% !important;max-width:34% !important;max-height:100vh !important;height:100% !important;border-top:0;border-left:1px solid rgba(255,255,255,.15);padding:10px}
+ .video:fullscreen:not(.fs-bottom) .fs-lyr,.video:-webkit-full-screen:not(.fs-bottom) .fs-lyr,.video.pseudo-fs:not(.fs-bottom) .fs-lyr{flex:0 0 34% !important;width:34% !important;max-width:34% !important;max-height:100vh !important;height:100% !important;border-top:0;border-left:1px solid rgba(255,255,255,.15);padding:8px 10px;overflow:hidden}
+ .video:fullscreen:not(.fs-bottom) .fs-lyr-bar,.video:-webkit-full-screen:not(.fs-bottom) .fs-lyr-bar,.video.pseudo-fs:not(.fs-bottom) .fs-lyr-bar{flex-direction:column;align-items:stretch;gap:5px}
+ .video:fullscreen:not(.fs-bottom) .fs-lyr-btns,.video:-webkit-full-screen:not(.fs-bottom) .fs-lyr-btns,.video.pseudo-fs:not(.fs-bottom) .fs-lyr-btns{flex-wrap:wrap;justify-content:flex-start}
  .video:fullscreen:not(.fs-bottom) .fs-lyr-scroll,.video:-webkit-full-screen:not(.fs-bottom) .fs-lyr-scroll,.video.pseudo-fs:not(.fs-bottom) .fs-lyr-scroll{max-height:none !important;height:100% !important;padding-top:8px}
  .video:fullscreen:not(.fs-bottom) .fs-lyr-line,.video:-webkit-full-screen:not(.fs-bottom) .fs-lyr-line,.video.pseudo-fs:not(.fs-bottom) .fs-lyr-line{max-width:100%;font-size:14px;padding:6px 8px}
  .video:fullscreen:not(.fs-bottom) .fs-lyr-line.active,.video:-webkit-full-screen:not(.fs-bottom) .fs-lyr-line.active,.video.pseudo-fs:not(.fs-bottom) .fs-lyr-line.active{font-size:18px}
