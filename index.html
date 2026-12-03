@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f0f14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <title>เพลเยอร์ YouTube</title>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
@@ -112,6 +116,7 @@ li button{padding:0;width:46px;font-size:20px;background:var(--card2)}
   <div class="r"><label>จำนวนผลค้นหาต่อครั้ง</label><select id="s_n"><option value="10">10</option><option value="15">15</option><option value="25">25</option><option value="50">50</option></select></div>
   <div class="r chk"><span>ข้ามเพลงที่เล่นไม่ได้อัตโนมัติ</span><input type="checkbox" id="s_skip"></div>
   <div class="r chk"><span>กันหน้าจอดับขณะเล่น</span><input type="checkbox" id="s_wake"></div>
+  <div class="r"><button id="s_install" class="hide on">📲 ติดตั้งแอปลงมือถือ</button><p class="sub" id="s_hint"></p></div>
   <button id="s_reset">↺ คืนค่าเริ่มต้น</button>
  </div></div>
  </div>
@@ -262,6 +267,13 @@ $('s_fs').oninput=e=>setCfg('fs',+e.target.value);$('s_tw').oninput=e=>setCfg('t
 $('s_theme').onchange=e=>setCfg('theme',e.target.value);$('s_n').onchange=e=>setCfg('n',+e.target.value);
 $('s_skip').onchange=e=>setCfg('skip',e.target.checked);$('s_wake').onchange=e=>setCfg('wake',e.target.checked);
 $('s_reset').onclick=()=>{cfg=Object.assign({},DEF);LS.set('ytcfg',JSON.stringify(cfg));applyCfg();syncUI();toast('คืนค่าเริ่มต้นแล้ว')};
+let dp=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('s_install').classList.remove('hide')});
+$('s_install').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('s_install').classList.add('hide')};
+window.addEventListener('appinstalled',()=>{$('s_install').classList.add('hide');toast('ติดตั้งแล้ว')});
+const ua=navigator.userAgent,isOpera=/OPR\//.test(ua);
+$('s_hint').textContent=matchMedia('(display-mode: standalone)').matches?'ตอนนี้ใช้งานในโหมดแอปอยู่':isOpera?'บน Opera: กดเมนู (ปุ่ม O หรือ ⋮) แล้วเลือก "เพิ่มไปยัง" → "หน้าจอหลัก" (ชื่อเมนูอาจต่างตามเวอร์ชัน) ถ้าเพลงไม่เล่น ลองปิดตัวบล็อกโฆษณาของ Opera เฉพาะเว็บนี้':'ถ้าไม่มีปุ่มติดตั้ง ให้กดเมนูของเบราว์เซอร์แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงหน้าจอหลัก"';
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 applyCfg();syncUI();
 render();
 </script>
