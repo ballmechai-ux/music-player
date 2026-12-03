@@ -23,7 +23,20 @@ button.on{background:var(--ac);color:#fff}
 .card{background:var(--card);border-radius:14px;padding:8px;margin-bottom:6px}
 .video{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.video:fullscreen{aspect-ratio:auto;border-radius:0;width:100vw;height:100vh}
+.video:fullscreen{display:flex;flex-direction:column;aspect-ratio:auto;border-radius:0;width:100vw;height:100vh;background:#000}
+.video:fullscreen #yt{position:relative;flex:1 1 auto;width:100%;min-height:140px}
+.fs-lyr{display:none}
+.video:fullscreen .fs-lyr{display:flex;flex-direction:column;flex:0 0 auto;max-height:42vh;background:rgba(12,12,18,.92);backdrop-filter:blur(8px);border-top:1px solid rgba(255,255,255,.12);padding:8px 12px 12px;z-index:20}
+.video:fullscreen.no-fs-lyr .fs-lyr{display:none}
+.fs-lyr-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px;color:var(--sub)}
+.fs-lyr-title{color:var(--tx);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.fs-lyr-btns{display:flex;gap:4px;flex:none}
+.fs-lyr-btns button{min-height:26px;padding:3px 8px;font-size:11px;border-radius:8px;background:rgba(255,255,255,.12)}
+.fs-lyr-btns button.on{background:var(--ac);color:#fff}
+.fs-lyr-scroll{max-height:30vh;overflow-y:auto;text-align:center}
+.fs-lyr-line{padding:3px 8px;border-radius:6px;font-size:14px;line-height:1.45;color:rgba(255,255,255,.55);transition:all .2s;cursor:pointer}
+.fs-lyr-line.active{background:rgba(255,255,255,.12);color:#fff;font-size:16px;font-weight:500}
+.fs-lyr-plain{white-space:pre-line;font-size:13px;line-height:1.5;color:rgba(255,255,255,.85);text-align:left}
 body.mini .video{display:none}
 .title{font-size:15px;font-weight:500;margin:6px 2px 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{font-size:12px;color:var(--sub);margin:0 2px}
@@ -94,7 +107,7 @@ li button{padding:0;width:36px;height:36px;min-height:0;font-size:16px;backgroun
 <body>
 <div class="app">
  <div class="left"><div class="card">
-  <div class="video"><div id="yt"></div></div>
+  <div class="video"><div id="yt"></div><div class="fs-lyr" id="fs_lyr"><div class="fs-lyr-bar"><span class="fs-lyr-title" id="fs_lyr_title">เนื้อเพลง</span><div class="fs-lyr-btns"><button id="fs_lyr_auto" class="on">↕ ออโต้</button><button id="fs_lyr_toggle">ซ่อนแถบ</button></div></div><div class="fs-lyr-scroll" id="fs_lyr_box">กำลังโหลดเนื้อเพลง...</div></div></div>
   <div class="title" id="title">ยังไม่ได้เลือกเพลง</div>
   <div class="sub" id="sub">ค้นหาเพลงที่แท็บ "ค้นหา"</div>
   <div class="seek"><span id="cur">0:00</span><input type="range" id="bar" min="0" max="100" value="0" step="1"><span id="dur">0:00</span></div>
@@ -158,6 +171,7 @@ li button{padding:0;width:36px;height:36px;min-height:0;font-size:16px;backgroun
   <div class="r"><label>จำนวนผลค้นหาต่อครั้ง</label><select id="s_n"><option value="10">10</option><option value="15">15</option><option value="25">25</option><option value="50">50</option></select></div>
   <div class="r chk"><span>ข้ามเพลงที่เล่นไม่ได้อัตโนมัติ</span><input type="checkbox" id="s_skip"></div>
   <div class="r chk"><span>กันหน้าจอดับขณะเล่น</span><input type="checkbox" id="s_wake"></div>
+  <div class="r chk"><span>แสดงเนื้อร้องด้านล่างวิดีโอเมื่อเต็มจอ</span><input type="checkbox" id="s_fs_lyr"></div>
   <div class="r"><button id="s_install" class="hide on">📲 ติดตั้งแอปลงมือถือ</button><p class="sub" id="s_hint"></p></div>
   <button id="s_reset">↺ คืนค่าเริ่มต้น</button>
  </div></div>
@@ -181,7 +195,7 @@ li button{padding:0;width:36px;height:36px;min-height:0;font-size:16px;backgroun
 
 <script>
 const $=id=>document.getElementById(id);
-const DEF={fs:16,tw:96,split:54,theme:'dark',acc:0,n:15,skip:true,wake:true};
+const DEF={fs:16,tw:96,split:54,theme:'dark',acc:0,n:15,skip:true,wake:true,fsLyric:true};
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let cfg=Object.assign({},DEF);try{Object.assign(cfg,JSON.parse(LS.get('ytcfg')||'{}'))}catch(e){}
 let errN=0,items=[],cur=-1,player=null,ready=false,wake=null,sleepT=null,shuffle=false,rep=0,drag=false,activeTab=1,lastTab=1;
@@ -321,10 +335,11 @@ try{new IntersectionObserver(e=>{if(e[0].isIntersecting&&nextTok&&sc){sc=false;g
 /* ---------- lyrics & auto-scroll ---------- */
 let syncedLines=[],plainLines=[],activeLyricIdx=-1,autoScroll=LS.get('ytlyrscroll')!=='0',lyricMode='none';
 function updateAutoScrollBtn(){
- const b=$('lyr_auto');
- if(!b)return;
- b.classList.toggle('on',autoScroll);
- b.textContent=autoScroll?'↕ ออโต้':'↕ ปิดออโต้';
+ [ $('lyr_auto'), $('fs_lyr_auto') ].forEach(b=>{
+  if(!b)return;
+  b.classList.toggle('on',autoScroll);
+  b.textContent=autoScroll?'↕ ออโต้':'↕ ปิดออโต้';
+ });
 }
 updateAutoScrollBtn();
 
@@ -343,6 +358,55 @@ function parseSyncedLyrics(lrc){
   }
  });
  return out.sort((a,b)=>a.t-b.t);
+}
+
+function applyFsLyricClass(){
+ const v=document.querySelector('.video');
+ if(!v)return;
+ v.classList.toggle('no-fs-lyr',!cfg.fsLyric);
+}
+
+function renderFsLyrics(titleText,foundText,syncedRaw){
+ const fsBox=$('fs_lyr_box');
+ const fsTitle=$('fs_lyr_title');
+ const fsAuto=$('fs_lyr_auto');
+ if(!fsBox||!fsTitle)return;
+ fsTitle.textContent=titleText||'เนื้อเพลง';
+ if(fsAuto){fsAuto.classList.toggle('on',autoScroll);fsAuto.textContent=autoScroll?'↕ ออโต้':'↕ ปิดออโต้';}
+ fsBox.scrollTop=0;
+ fsBox.innerHTML='';
+
+ if(lyricMode==='synced'&&syncedLines.length){
+  syncedLines.forEach((item,idx)=>{
+   const div=document.createElement('div');
+   div.className='fs-lyr-line';
+   div.dataset.idx=idx;
+   div.textContent=item.txt;
+   div.onclick=()=>{
+    if(ready&&player&&typeof player.seekTo==='function'){
+     player.seekTo(item.t,true);
+    }
+   };
+   fsBox.appendChild(div);
+  });
+  return;
+ }
+
+ if(lyricMode==='estimated'&&plainLines.length){
+  plainLines.forEach((txt,idx)=>{
+   const div=document.createElement('div');
+   div.className='fs-lyr-line';
+   div.dataset.idx=idx;
+   div.textContent=txt;
+   fsBox.appendChild(div);
+  });
+  return;
+ }
+
+ const pre=document.createElement('div');
+ pre.className='fs-lyr-plain';
+ pre.textContent=foundText||'ไม่พบเนื้อเพลงสำหรับเพลงนี้';
+ fsBox.appendChild(pre);
 }
 
 function renderLyricsContent(foundText,syncedRaw,srcLabel){
@@ -374,6 +438,7 @@ function renderLyricsContent(foundText,syncedRaw,srcLabel){
     box.appendChild(div);
    });
    $('lyr_src').textContent=srcLabel+' · ซิงค์เวลาตรงจังหวะ (แตะท่อนเพื่อข้าม)';
+   renderFsLyrics($('lyr_title').textContent,foundText,syncedRaw);
    syncLyricsToTime();
    return;
   }
@@ -404,12 +469,14 @@ function renderLyricsContent(foundText,syncedRaw,srcLabel){
     box.appendChild(div);
    });
    $('lyr_src').textContent=srcLabel+' · เลื่อนอัตโนมัติตามสัดส่วนความยาวเพลง';
+   renderFsLyrics($('lyr_title').textContent,foundText,'');
    syncLyricsToTime();
    return;
   }
   box.style.whiteSpace='pre-line';
   box.textContent=foundText;
   $('lyr_src').textContent=srcLabel;
+  renderFsLyrics($('lyr_title').textContent,foundText,'');
  }
 }
 
@@ -452,6 +519,16 @@ function syncLyricsToTime(){
    el.classList.toggle('active',isAct);
    if(isAct&&autoScroll){
     scrollLyricLineIntoBox(el);
+   }
+  });
+  const fsBox=$('fs_lyr_box');
+  const fsLines=document.querySelectorAll('#fs_lyr_box .fs-lyr-line');
+  fsLines.forEach((el,i)=>{
+   const isAct=i===idx;
+   el.classList.toggle('active',isAct);
+   if(isAct&&autoScroll&&fsBox&&document.fullscreenElement){
+    const targetTop=el.offsetTop-fsBox.offsetTop-(fsBox.clientHeight/2)+(el.clientHeight/2);
+    fsBox.scrollTo({top:Math.max(0,targetTop),behavior:'smooth'});
    }
   });
  }
@@ -563,6 +640,17 @@ $('lyr_auto').onclick=()=>{
  if(autoScroll)syncLyricsToTime();
 };
 $('lyr_close').onclick=()=>tab(lastTab);
+$('fs_lyr_auto').onclick=()=>{
+ autoScroll=!autoScroll;
+ LS.set('ytlyrscroll',autoScroll?'1':'0');
+ updateAutoScrollBtn();
+ toast(autoScroll?'เปิดเลื่อนเนื้อเพลงตามเพลง':'ปิดเลื่อนเนื้อเพลงอัตโนมัติ');
+ if(autoScroll)syncLyricsToTime();
+};
+$('fs_lyr_toggle').onclick=()=>{
+ setCfg('fsLyric',!cfg.fsLyric);
+ toast(cfg.fsLyric?'เปิดแถบเนื้อร้องเต็มจอ':'ซ่อนแถบเนื้อร้องเต็มจอ');
+};
 
 /* ---------- player ---------- */
 const q=()=>$('q').value==='default'?'default':$('q').value;
@@ -622,12 +710,12 @@ try{const M=navigator.mediaSession;M.setActionHandler('play',()=>ready&&player.p
 let kar=LS.get('ytkar')==='1';
 function karUI(){$('kar').classList.toggle('on',kar);$('url').placeholder=kar?'🎤 ค้นหาคาราโอเกะ...':'ชื่อเพลง หรือลิงก์ YouTube'}
 $('kar').onclick=()=>{kar=!kar;LS.set('ytkar',kar?'1':'0');karUI();toast(kar?'โหมดคาราโอเกะ: เปิด':'โหมดคาราโอเกะ: ปิด')};karUI();
-$('fs').onclick=async()=>{const v=document.querySelector('.video');try{if(document.fullscreenElement){await document.exitFullscreen()}else{await v.requestFullscreen();try{await screen.orientation.lock('landscape')}catch(e){}}}catch(e){toast('เครื่องนี้ไม่รองรับเต็มจอ')}};
+$('fs').onclick=async()=>{const v=document.querySelector('.video');try{if(document.fullscreenElement){await document.exitFullscreen()}else{applyFsLyricClass();await v.requestFullscreen();if(cfg.fsLyric&&cur>=0&&lyricMode==='none'&&!syncedLines.length&&!plainLines.length){fetchLyrics()}else{renderFsLyrics($('lyr_title').textContent,$('lyr_text').textContent,'');syncLyricsToTime()}try{await screen.orientation.lock('landscape')}catch(e){}}}catch(e){toast('เครื่องนี้ไม่รองรับเต็มจอ')}};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){try{screen.orientation.unlock()}catch(e){}}});
 const ACC=[['#ff5a5f','#ff8a5c'],['#3b82f6','#22d3ee'],['#22c55e','#a3e635'],['#a855f7','#ec4899'],['#f59e0b','#facc15']];
 function applyCfg(){const r=document.documentElement;r.style.setProperty('--fs',cfg.fs+'px');r.style.setProperty('--tw',cfg.tw+'px');r.style.setProperty('--split',cfg.split+'%');
  const a=ACC[cfg.acc]||ACC[0];r.style.setProperty('--ac',a[0]);r.style.setProperty('--ac2',a[1]);r.className=cfg.theme==='dark'?'':cfg.theme}
-function syncUI(){$('s_fs').value=cfg.fs;$('s_tw').value=cfg.tw;$('s_split').value=cfg.split;$('s_theme').value=cfg.theme;$('s_n').value=cfg.n;$('s_skip').checked=cfg.skip;$('s_wake').checked=cfg.wake;
+function syncUI(){$('s_fs').value=cfg.fs;$('s_tw').value=cfg.tw;$('s_split').value=cfg.split;$('s_theme').value=cfg.theme;$('s_n').value=cfg.n;$('s_skip').checked=cfg.skip;$('s_wake').checked=cfg.wake;$('s_fs_lyr').checked=!!cfg.fsLyric;applyFsLyricClass();
  $('v_fs').textContent=cfg.fs+'px';$('v_tw').textContent=cfg.tw+'px';$('v_split').textContent=cfg.split+'%';
  [...$('s_acc').children].forEach((b,i)=>b.style.outline=i===cfg.acc?'3px solid var(--tx)':'none')}
 function setCfg(k,v){cfg[k]=v;LS.set('ytcfg',JSON.stringify(cfg));applyCfg();syncUI()}
@@ -635,6 +723,7 @@ ACC.forEach((c,i)=>{const b=document.createElement('button');b.className='dot';b
 $('s_fs').oninput=e=>setCfg('fs',+e.target.value);$('s_tw').oninput=e=>setCfg('tw',+e.target.value);$('s_split').oninput=e=>setCfg('split',+e.target.value);
 $('s_theme').onchange=e=>setCfg('theme',e.target.value);$('s_n').onchange=e=>setCfg('n',+e.target.value);
 $('s_skip').onchange=e=>setCfg('skip',e.target.checked);$('s_wake').onchange=e=>setCfg('wake',e.target.checked);
+$('s_fs_lyr').onchange=e=>setCfg('fsLyric',e.target.checked);
 $('s_reset').onclick=()=>{cfg=Object.assign({},DEF);LS.set('ytcfg',JSON.stringify(cfg));applyCfg();syncUI();toast('คืนค่าเริ่มต้นแล้ว')};
 let dp=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('s_install').classList.remove('hide')});
