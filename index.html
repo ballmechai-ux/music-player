@@ -7,48 +7,65 @@
 <title>เพลเยอร์ YouTube</title>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0f0f14;--card:#1a1a22;--card2:#252530;--tx:#f4f4f7;--sub:#8d8d9b;--ac:#ff5a5f;--ac2:#ff8a5c}
+:root{--fs:17px;--tw:104px;--split:54%;--bg:#0f0f14;--card:#1a1a22;--card2:#262633;--tx:#f4f4f7;--sub:#9a9aa8;--ac:#ff5a5f;--ac2:#ff8a5c}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-body{font-family:Kanit,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;padding:10px 10px 24px}
-.wrap{max-width:520px;margin:auto}
-button{font-family:inherit;color:var(--tx);border:0;background:var(--card2);border-radius:14px;font-size:15px;padding:10px 14px}
+body{font-family:Kanit,sans-serif;font-size:var(--fs);background:var(--bg);color:var(--tx);min-height:100vh}
+button{font-family:inherit;color:var(--tx);border:0;background:var(--card2);border-radius:16px;font-size:calc(var(--fs) - 1px);padding:12px 16px;min-height:calc(var(--fs)*2.7)}
 button:active{transform:scale(.96)}
 button.on{background:var(--ac);color:#fff}
-.card{background:var(--card);border-radius:20px;padding:12px;margin-bottom:10px}
-.video{width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
-.video iframe,.video div{width:100%;height:100%}
+.app{max-width:640px;margin:auto}
+.left{padding:10px 10px 0}
+.right{padding:0 10px 30px}
+.card{background:var(--card);border-radius:22px;padding:12px;margin-bottom:10px}
+.video{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.video:fullscreen{aspect-ratio:auto;border-radius:0;width:100vw;height:100vh}
 body.mini .video{display:none}
-.title{font-size:16px;font-weight:500;margin:10px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub{font-size:12px;color:var(--sub);margin:0 2px}
-.seek{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);margin:10px 0 4px}
-input[type=range]{flex:1;accent-color:var(--ac);height:28px;background:none}
+.title{font-size:calc(var(--fs) + 1px);font-weight:500;margin:12px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:calc(var(--fs) - 3px);color:var(--sub);margin:0 2px}
+.seek{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--sub);margin:10px 0 4px}
+input[type=range]{flex:1;accent-color:var(--ac);height:32px;background:none}
 .main{display:flex;justify-content:space-between;align-items:center;margin:6px 0}
-.main button{width:52px;height:52px;padding:0;border-radius:50%;font-size:20px;background:none}
-.main #play{width:68px;height:68px;font-size:26px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
-.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
-.row button,.row select{font-size:13px;padding:8px 11px}
-select{font-family:inherit;color:var(--tx);background:var(--card2);border:0;border-radius:14px}
-.vol{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
-.tabs{display:flex;gap:6px;margin-bottom:10px}
-.tabs button{flex:1;background:var(--card)}
+.main button{width:56px;height:56px;padding:0;border-radius:50%;font-size:22px;background:none}
+.main #play{width:76px;height:76px;font-size:30px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.row button,.row select{font-size:15px;padding:10px 13px}
+select{font-family:inherit;color:var(--tx);background:var(--card2);border:0;border-radius:16px;min-height:46px}
+.vol{display:flex;align-items:center;gap:10px;margin-top:8px}
+.stick{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 6px}
+.tabs{display:flex;gap:8px;margin-bottom:8px}
+.tabs button{flex:1;background:var(--card);font-size:17px}
 .tabs button.on{background:var(--ac)}
-.sbox{display:flex;gap:6px;margin-bottom:8px}
-input[type=text]{flex:1;min-width:0;font-family:inherit;font-size:15px;padding:12px;border-radius:14px;border:0;background:var(--card2);color:var(--tx);outline:none}
+.sbox{display:flex;gap:8px;margin-top:8px}
+input[type=text]{flex:1;min-width:0;font-family:inherit;font-size:calc(var(--fs) + 1px);padding:14px;border-radius:16px;border:0;background:var(--card2);color:var(--tx);outline:none}
 ul{list-style:none;padding:0}
-li{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:14px;padding:6px 8px;margin-bottom:6px;font-size:14px}
+li{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:8px;margin-bottom:8px;font-size:calc(var(--fs) - 1px);line-height:1.35}
 li.now{outline:2px solid var(--ac)}
-li img{width:64px;height:36px;object-fit:cover;border-radius:8px}
-li .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-li button{padding:6px 11px;font-size:14px;background:var(--card)}
+li img{width:var(--tw);height:calc(var(--tw)*.5625);object-fit:cover;border-radius:10px;flex:none}
+li .t{flex:1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+li button{padding:0;width:46px;font-size:20px;background:var(--card2)}
 .hide{display:none}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:20px;font-size:13px;opacity:0;transition:.3s;pointer-events:none}
+:root.light{--bg:#f3f3f6;--card:#fff;--card2:#e8e8ef;--tx:#16161c;--sub:#6b6b78}
+:root.black{--bg:#000;--card:#0c0c0c;--card2:#1b1b1b}
+.set .r{margin-bottom:18px}.set label{display:block;margin-bottom:6px}.set .v{color:var(--sub)}
+.sw{display:flex;gap:10px;flex-wrap:wrap}.dot{width:44px;height:44px;border-radius:50%;padding:0;min-height:0}
+.chk{display:flex;align-items:center;justify-content:space-between;gap:10px}.chk input{width:28px;height:28px;accent-color:var(--ac)}
+#t3{flex:0 0 60px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000d;padding:12px 18px;border-radius:22px;font-size:15px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
-.empty{color:var(--sub);text-align:center;font-size:13px;padding:14px}
+.empty{color:var(--sub);text-align:center;padding:16px}
+#more{width:100%;margin:4px 0 10px}
+@media (orientation:landscape) and (min-width:700px),(min-width:960px){
+ .app{max-width:none;display:grid;grid-template-columns:var(--split) calc(100% - var(--split));height:100vh;height:100dvh}
+ .left,.right{height:100%;overflow-y:auto;padding-top:10px}
+ .left{padding-right:5px}.right{padding-left:5px}
+ .stick{padding-top:0}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
- <div class="card">
+<div class="app">
+ <div class="left"><div class="card">
   <div class="video"><div id="yt"></div></div>
   <div class="title" id="title">ยังไม่ได้เลือกเพลง</div>
   <div class="sub" id="sub">ค้นหาเพลงที่แท็บ "ค้นหา"</div>
@@ -64,15 +81,19 @@ li button{padding:6px 11px;font-size:14px;background:var(--card)}
    <select id="q"><option value="default">คุณภาพ: อัตโนมัติ</option><option value="hd1080">1080p</option><option value="hd720">720p</option><option value="large">480p</option><option value="medium">360p</option><option value="small">240p</option></select>
    <select id="spd"><option value="1">1x</option><option value="0.75">0.75x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
    <button id="sleep">⏲ ปิดเพลง</button>
-   <button id="mode">🗕 ย่อ</button>
+   <button id="fs">⛶ เต็มจอ</button><button id="mode">🗕 ย่อ</button>
   </div>
+ </div></div>
+
+ <div class="right">
+ <div class="stick">
+ <div class="tabs"><button id="t1" class="on">🔍 ค้นหา</button><button id="t2">🎶 รายการ <span id="cnt"></span></button><button id="t3">⚙</button></div>
+ <div id="sarea"><div class="row" style="margin:0;justify-content:flex-start"><button id="kar">🎤 โหมดคาราโอเกะ</button><span class="sub" id="karh"></span></div>
+  <div class="sbox"><input type="text" id="url" placeholder="ชื่อเพลง หรือวางลิงก์ YouTube"><button id="go" class="on">ค้นหา</button></div></div>
  </div>
 
- <div class="tabs"><button id="t1" class="on">🔍 ค้นหา</button><button id="t2">🎶 รายการ <span id="cnt"></span></button></div>
-
  <div id="p1">
-  <div class="sbox"><input type="text" id="url" placeholder="ชื่อเพลง หรือวางลิงก์ YouTube"><button id="go" class="on">ค้นหา</button></div>
-  <ul id="res"></ul>
+  <ul id="res"></ul><button id="more" class="hide">โหลดเพิ่ม</button>
  </div>
  <div id="p2" class="hide">
   <ul id="list"></ul>
@@ -82,13 +103,27 @@ li button{padding:6px 11px;font-size:14px;background:var(--card)}
   </div>
   <input type="file" id="file" accept=".json" class="hide">
  </div>
+ <div id="p3" class="hide"><div class="card set">
+  <div class="r"><label>ขนาดตัวอักษร <span class="v" id="v_fs"></span></label><input type="range" id="s_fs" min="14" max="24" step="1" style="width:100%"></div>
+  <div class="r"><label>ขนาดรูปปกในผลค้นหา <span class="v" id="v_tw"></span></label><input type="range" id="s_tw" min="64" max="160" step="8" style="width:100%"></div>
+  <div class="r"><label>สัดส่วนวิดีโอฝั่งซ้าย (แนวนอน/DeX) <span class="v" id="v_split"></span></label><input type="range" id="s_split" min="35" max="70" step="1" style="width:100%"></div>
+  <div class="r"><label>ธีม</label><select id="s_theme"><option value="dark">มืด</option><option value="black">ดำสนิท</option><option value="light">สว่าง</option></select></div>
+  <div class="r"><label>สีหลัก</label><div class="sw" id="s_acc"></div></div>
+  <div class="r"><label>จำนวนผลค้นหาต่อครั้ง</label><select id="s_n"><option value="10">10</option><option value="15">15</option><option value="25">25</option><option value="50">50</option></select></div>
+  <div class="r chk"><span>ข้ามเพลงที่เล่นไม่ได้อัตโนมัติ</span><input type="checkbox" id="s_skip"></div>
+  <div class="r chk"><span>กันหน้าจอดับขณะเล่น</span><input type="checkbox" id="s_wake"></div>
+  <button id="s_reset">↺ คืนค่าเริ่มต้น</button>
+ </div></div>
+ </div>
 </div>
 <div class="toast" id="toast"></div>
 
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 const $=id=>document.getElementById(id);
+const DEF={fs:17,tw:104,split:54,theme:'dark',acc:0,n:15,skip:true,wake:true};
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+let cfg=Object.assign({},DEF);try{Object.assign(cfg,JSON.parse(LS.get('ytcfg')||'{}'))}catch(e){}
 let items=[],cur=-1,player=null,ready=false,wake=null,sleepT=null,shuffle=false,rep=0,drag=false;
 try{items=JSON.parse(LS.get('ytq')||'[]')}catch(e){}
 cur=+LS.get('ytcur');if(!(cur>=0&&cur<items.length))cur=-1;
@@ -132,29 +167,39 @@ function next(auto){
 function prev(){if(!items.length)return;if(ready&&player.getCurrentTime()>5){player.seekTo(0);return}playAt(cur>0?cur-1:items.length-1)}
 
 /* ---------- search ---------- */
-async function go(){
- const v=$('url').value.trim();if(!v)return;
- const p=parse(v);
+let lastQ='',nextTok='',busy=false;
+async function go(more){
+ const v=$('url').value.trim();if(!v&&!more)return;
+ const p=!more&&parse(v);
  if(p){$('url').value='';const t=p.type==='video'?await getTitle(p.id):'เพลย์ลิสต์ '+p.id;items.push({...p,title:t});save();render();toast('เพิ่มแล้ว');if(cur<0)playAt(items.length-1);return}
+ if(busy)return;
  let key=LS.get('ytkey')||'';
  if(!key){key=(prompt('ค้นหาต้องใช้ YouTube Data API key (ใส่ครั้งเดียว)')||'').trim();if(!key)return;LS.set('ytkey',key)}
- const ul=$('res');ul.innerHTML='<div class="empty">กำลังค้นหา...</div>';
+ const ul=$('res');
+ if(!more){lastQ=kar?v+' คาราโอเกะ karaoke':v;nextTok='';ul.innerHTML='<div class="empty">กำลังค้นหา...</div>';$('more').classList.add('hide')}
+ busy=true;
  try{
-  const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=15&q='+encodeURIComponent(v)+'&key='+encodeURIComponent(key));
+  const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults='+cfg.n+'&q='+encodeURIComponent(lastQ)+(nextTok?'&pageToken='+nextTok:'')+'&key='+encodeURIComponent(key));
   const j=await r.json();
-  if(j.error){ul.innerHTML='';toast('ค้นหาไม่ได้: '+j.error.message.slice(0,60));if(j.error.code===400||j.error.code===403)LS.del('ytkey');return}
-  ul.innerHTML='';if(!j.items.length){ul.innerHTML='<div class="empty">ไม่พบผลลัพธ์</div>';return}
+  if(j.error){if(!more)ul.innerHTML='';toast('ค้นหาไม่ได้: '+j.error.message.slice(0,60));if(j.error.code===400||j.error.code===403)LS.del('ytkey');return}
+  if(!more)ul.innerHTML='';
+  if(!j.items.length&&!more){ul.innerHTML='<div class="empty">ไม่พบผลลัพธ์</div>';return}
   j.items.forEach(x=>{
    const t=esc(x.snippet.title),id=x.id.videoId,li=document.createElement('li');
-   const im=document.createElement('img');im.src=x.snippet.thumbnails.default.url;
-   const s=document.createElement('span');s.className='t';s.textContent=t;
+   const im=document.createElement('img');im.src=(x.snippet.thumbnails.medium||x.snippet.thumbnails.default).url;im.loading='lazy';
+   const s=document.createElement('span');s.className='t';s.textContent=t;s.onclick=pl;
    const a=document.createElement('button');a.textContent='+';
-   const p=document.createElement('button');p.textContent='▶';
+   const b=document.createElement('button');b.textContent='▶';
+   function pl(){items.push({type:'video',id,title:t});save();playAt(items.length-1)}
    a.onclick=()=>{items.push({type:'video',id,title:t});save();render();a.textContent='✓';if(cur<0)playAt(items.length-1)};
-   p.onclick=()=>{items.push({type:'video',id,title:t});save();playAt(items.length-1)};
-   li.append(im,s,a,p);ul.append(li)})
- }catch(e){ul.innerHTML='';toast('เชื่อมต่อไม่ได้')}
+   b.onclick=pl;
+   li.append(im,s,a,b);ul.append(li)});
+  nextTok=j.nextPageToken||'';$('more').classList.toggle('hide',!nextTok)
+ }catch(e){if(!more)ul.innerHTML='';toast('เชื่อมต่อไม่ได้')}
+ finally{busy=false}
 }
+$('more').onclick=()=>go(true);
+try{new IntersectionObserver(e=>{if(e[0].isIntersecting&&nextTok)go(true)},{rootMargin:'200px'}).observe($('more'))}catch(e){}
 
 /* ---------- player ---------- */
 const q=()=>$('q').value==='default'?'default':$('q').value;
@@ -165,9 +210,9 @@ function onYouTubeIframeAPIReady(){
    const pl=e.data===1;$('play').textContent=pl?'⏸':'▶';
    if(pl){lock();try{player.setPlaybackQuality(q());player.setPlaybackRate(+$('spd').value)}catch(x){}}
    if(e.data===0){if(rep===2&&items[cur]&&items[cur].type==='video'){player.seekTo(0);player.playVideo()}else if(items[cur]&&items[cur].type==='video')next(true)}},
-  onError(e){toast('เล่นเพลงนี้ไม่ได้ ข้ามให้แล้ว');setTimeout(()=>next(true),1200)}
+  onError(e){if(cfg.skip){toast('เล่นเพลงนี้ไม่ได้ ข้ามให้แล้ว');setTimeout(()=>next(true),1200)}else toast('เล่นเพลงนี้ไม่ได้ (เจ้าของปิดการฝัง)')}
  }})}
-async function lock(){try{if('wakeLock'in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.onrelease=()=>wake=null}}catch(e){}}
+async function lock(){try{if(cfg.wake&&'wakeLock'in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.onrelease=()=>wake=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ready&&player.getPlayerState()===1)lock()});
 setInterval(()=>{if(!ready||drag)return;try{const d=player.getDuration(),c=player.getCurrentTime();if(d){$('bar').max=Math.floor(d);$('bar').value=Math.floor(c);$('cur').textContent=fmt(c);$('dur').textContent=fmt(d)}}catch(e){}},500);
 $('bar').addEventListener('input',()=>{drag=true;$('cur').textContent=fmt($('bar').value)});
@@ -192,14 +237,32 @@ $('sleep').onclick=()=>{const opts=[0,15,30,60],cs=+$('sleep').dataset.m||0,n=op
  if(n)sleepT=setTimeout(()=>{if(ready)player.pauseVideo();$('sleep').dataset.m=0;$('sleep').classList.remove('on');$('sleep').textContent='⏲ ปิดเพลง';toast('หยุดเพลงตามเวลาที่ตั้ง')},n*60000)};
 
 /* ---------- tabs & misc ---------- */
-function tab(n){$('p1').classList.toggle('hide',n!==1);$('p2').classList.toggle('hide',n!==2);$('t1').classList.toggle('on',n===1);$('t2').classList.toggle('on',n===2)}
-$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+function tab(n){$('sarea').classList.toggle('hide',n!==1);[1,2,3].forEach(k=>{$('p'+k).classList.toggle('hide',n!==k);$('t'+k).classList.toggle('on',n===k)})}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3);
 $('go').onclick=go;$('url').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 $('key').onclick=()=>{const k=prompt('ใส่ YouTube Data API key ใหม่ (เว้นว่างเพื่อลบ)');if(k===null)return;k.trim()?LS.set('ytkey',k.trim()):LS.del('ytkey');toast('บันทึกแล้ว')};
 $('clr').onclick=()=>{if(confirm('ล้างรายการทั้งหมด?')){items=[];cur=-1;save();render();if(ready)player.stopVideo()}};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'}));a.download='playlist.json';a.click();toast('บันทึกไฟล์สำรองแล้ว')};
 $('imp').onclick=()=>$('file').click();
 $('file').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j))throw 0;items=items.concat(j.filter(x=>x&&x.id&&x.title));save();render();toast('นำเข้า '+j.length+' รายการ')}catch(x){toast('ไฟล์ไม่ถูกต้อง')}e.target.value=''};
+let kar=LS.get('ytkar')==='1';
+function karUI(){$('kar').classList.toggle('on',kar);$('karh').textContent=kar?'ค้นหาเวอร์ชันคาราโอเกะให้อัตโนมัติ':'';$('url').placeholder=kar?'ชื่อเพลงที่อยากร้อง':'ชื่อเพลง หรือวางลิงก์ YouTube'}
+$('kar').onclick=()=>{kar=!kar;LS.set('ytkar',kar?'1':'0');karUI()};karUI();
+$('fs').onclick=async()=>{const v=document.querySelector('.video');try{if(document.fullscreenElement){await document.exitFullscreen()}else{await v.requestFullscreen();try{await screen.orientation.lock('landscape')}catch(e){}}}catch(e){toast('เครื่องนี้ไม่รองรับเต็มจอ')}};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){try{screen.orientation.unlock()}catch(e){}}});
+const ACC=[['#ff5a5f','#ff8a5c'],['#3b82f6','#22d3ee'],['#22c55e','#a3e635'],['#a855f7','#ec4899'],['#f59e0b','#facc15']];
+function applyCfg(){const r=document.documentElement;r.style.setProperty('--fs',cfg.fs+'px');r.style.setProperty('--tw',cfg.tw+'px');r.style.setProperty('--split',cfg.split+'%');
+ const a=ACC[cfg.acc]||ACC[0];r.style.setProperty('--ac',a[0]);r.style.setProperty('--ac2',a[1]);r.className=cfg.theme==='dark'?'':cfg.theme}
+function syncUI(){$('s_fs').value=cfg.fs;$('s_tw').value=cfg.tw;$('s_split').value=cfg.split;$('s_theme').value=cfg.theme;$('s_n').value=cfg.n;$('s_skip').checked=cfg.skip;$('s_wake').checked=cfg.wake;
+ $('v_fs').textContent=cfg.fs+'px';$('v_tw').textContent=cfg.tw+'px';$('v_split').textContent=cfg.split+'%';
+ [...$('s_acc').children].forEach((b,i)=>b.style.outline=i===cfg.acc?'3px solid var(--tx)':'none')}
+function setCfg(k,v){cfg[k]=v;LS.set('ytcfg',JSON.stringify(cfg));applyCfg();syncUI()}
+ACC.forEach((c,i)=>{const b=document.createElement('button');b.className='dot';b.style.background='linear-gradient(135deg,'+c[0]+','+c[1]+')';b.onclick=()=>setCfg('acc',i);$('s_acc').append(b)});
+$('s_fs').oninput=e=>setCfg('fs',+e.target.value);$('s_tw').oninput=e=>setCfg('tw',+e.target.value);$('s_split').oninput=e=>setCfg('split',+e.target.value);
+$('s_theme').onchange=e=>setCfg('theme',e.target.value);$('s_n').onchange=e=>setCfg('n',+e.target.value);
+$('s_skip').onchange=e=>setCfg('skip',e.target.checked);$('s_wake').onchange=e=>setCfg('wake',e.target.checked);
+$('s_reset').onclick=()=>{cfg=Object.assign({},DEF);LS.set('ytcfg',JSON.stringify(cfg));applyCfg();syncUI();toast('คืนค่าเริ่มต้นแล้ว')};
+applyCfg();syncUI();
 render();
 </script>
 </body>
