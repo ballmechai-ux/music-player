@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
-<title>เพลเยอร์ YouTube (v16)</title>
+<title>เพลเยอร์ YouTube (v17)</title>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 :root{--fs:16px;--tw:96px;--split:54%;--bg:#0f0f14;--card:#1a1a22;--card2:#262633;--tx:#f4f4f7;--sub:#9a9aa8;--ac:#ff5a5f;--ac2:#ff8a5c}
@@ -171,8 +171,13 @@ body.dex-mode .left,body.dex-mode .right{height:100%;overflow-y:auto;padding-top
   <div id="sarea">
    <div class="sbox">
     <button id="kar" title="โหมดคาราโอเกะ">🎤</button>
+    <button id="inst" title="โหมดดนตรีล้วน (Instrumental)">🎸</button>
     <input type="text" id="url" placeholder="ชื่อเพลง หรือลิงก์ YouTube">
     <button id="go" class="on">ค้นหา</button>
+   </div>
+   <div class="tools" style="margin-top:4px">
+    <button id="find_kar_cur" title="ค้นหาคาราโอเกะของเพลงที่เลือก/กำลังเล่น">🎤 คาราโอเกะเพลงนี้</button>
+    <button id="find_inst_cur" title="ค้นหาดนตรีล้วนของเพลงที่เลือก/กำลังเล่น">🎸 ดนตรีล้วนเพลงนี้</button>
    </div>
   </div>
  </div>
@@ -339,7 +344,12 @@ async function go(more){
  let key=LS.get('ytkey')||'';
  if(!key){key=(prompt('ค้นหาต้องใช้ YouTube Data API key (ใส่ครั้งเดียว)')||'').trim();if(!key)return;LS.set('ytkey',key)}
  const ul=$('res');
- if(!more){lastQ=kar?v+' คาราโอเกะ karaoke':v;nextTok='';ul.innerHTML='<div class="empty">กำลังค้นหา...</div>';$('more').classList.add('hide')}
+ if(!more){
+  let suffix='';
+  if(instMode)suffix=' instrumental backing track';
+  else if(kar)suffix=' คาราโอเกะ karaoke';
+  lastQ=v+suffix;nextTok='';ul.innerHTML='<div class="empty">กำลังค้นหา...</div>';$('more').classList.add('hide')
+ }
  busy=true;
  try{
   const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults='+cfg.n+'&q='+encodeURIComponent(lastQ)+(nextTok?'&pageToken='+nextTok:'')+'&key='+encodeURIComponent(key));
@@ -799,8 +809,49 @@ $('imp').onclick=()=>$('file').click();
 $('file').onchange=async e=>{try{const file=e.target.files&&e.target.files[0];if(!file)return;if(file.size>2*1024*1024)throw Error('large');const j=JSON.parse(await file.text());if(!Array.isArray(j)||j.length>500)throw Error('format');const seen=new Set(items.map(x=>x.type+':'+x.id));const valid=[];for(const x of j){if(!x||!['video','list'].includes(x.type)||typeof x.id!=='string'||!(x.type==='video'?/^[\w-]{11}$/.test(x.id):/^[\w-]{10,100}$/.test(x.id))||typeof x.title!=='string'||!x.title.trim()||x.title.length>300)continue;const dur=Number(x.dur);const item={type:x.type,id:x.id,title:x.title.trim(),dur:Number.isFinite(dur)&&dur>=0?Math.min(dur,864000):0};const k=item.type+':'+item.id;if(!seen.has(k)){seen.add(k);valid.push(item)}}items=items.concat(valid);save();render();toast('นำเข้า '+valid.length+' รายการ')}catch(x){toast('ไฟล์ไม่ถูกต้อง หรือไฟล์ใหญ่เกิน 2 MB')}e.target.value=''};
 try{const M=navigator.mediaSession;M.setActionHandler('play',()=>ready&&player.playVideo());M.setActionHandler('pause',()=>ready&&player.pauseVideo());M.setActionHandler('nexttrack',()=>next(false));M.setActionHandler('previoustrack',prev)}catch(e){}
 let kar=LS.get('ytkar')==='1';
-function karUI(){$('kar').classList.toggle('on',kar);$('url').placeholder=kar?'🎤 ค้นหาคาราโอเกะ...':'ชื่อเพลง หรือลิงก์ YouTube'}
-$('kar').onclick=()=>{kar=!kar;LS.set('ytkar',kar?'1':'0');karUI();toast(kar?'โหมดคาราโอเกะ: เปิด':'โหมดคาราโอเกะ: ปิด')};karUI();
+let instMode=LS.get('ytinst')==='1';
+function syncSearchModesUI(){
+ $('kar').classList.toggle('on',kar&&!instMode);
+ $('inst').classList.toggle('on',instMode);
+ if(instMode)$('url').placeholder='🎸 ค้นหาดนตรีล้วน (Instrumental)...';
+ else if(kar)$('url').placeholder='🎤 ค้นหาคาราโอเกะ...';
+ else $('url').placeholder='ชื่อเพลง หรือลิงก์ YouTube';
+}
+$('kar').onclick=()=>{
+ if(instMode)instMode=false;
+ kar=!kar;
+ LS.set('ytkar',kar?'1':'0');
+ LS.set('ytinst','0');
+ syncSearchModesUI();
+ toast(kar?'โหมดคาราโอเกะ: เปิด':'โหมดคาราโอเกะ: ปิด');
+};
+$('inst').onclick=()=>{
+ instMode=!instMode;
+ if(instMode)kar=false;
+ LS.set('ytinst',instMode?'1':'0');
+ LS.set('ytkar',kar?'1':'0');
+ syncSearchModesUI();
+ toast(instMode?'โหมดดนตรีล้วน (Instrumental): เปิด':'โหมดดนตรีล้วน: ปิด');
+};
+function searchCurrentTrackVariant(kind){
+ const it=cur>=0?items[cur]:null;
+ if(!it){toast('กรุณาเลือกเพลงก่อนครับ');return;}
+ const base=cleanSongTitle(it.title)||it.title;
+ tab(1);
+ $('url').value=base;
+ if(kind==='inst'){
+  instMode=true;kar=false;
+  LS.set('ytinst','1');LS.set('ytkar','0');
+ }else{
+  kar=true;instMode=false;
+  LS.set('ytkar','1');LS.set('ytinst','0');
+ }
+ syncSearchModesUI();
+ go(false);
+}
+$('find_kar_cur').onclick=()=>searchCurrentTrackVariant('kar');
+$('find_inst_cur').onclick=()=>searchCurrentTrackVariant('inst');
+syncSearchModesUI();
 function isLikelyDex(){
  const ua=navigator.userAgent||'';
  return (window.innerWidth>=800 && window.innerHeight>=500 && /SM-|Galaxy|Samsung/i.test(ua) && !/Mobile/i.test(ua)) ||
