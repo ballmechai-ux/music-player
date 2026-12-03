@@ -11,62 +11,72 @@
 <title>เพลเยอร์ YouTube</title>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-:root{--fs:17px;--tw:104px;--split:54%;--bg:#0f0f14;--card:#1a1a22;--card2:#262633;--tx:#f4f4f7;--sub:#9a9aa8;--ac:#ff5a5f;--ac2:#ff8a5c}
+:root{--fs:16px;--tw:96px;--split:54%;--bg:#0f0f14;--card:#1a1a22;--card2:#262633;--tx:#f4f4f7;--sub:#9a9aa8;--ac:#ff5a5f;--ac2:#ff8a5c}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{font-family:Kanit,sans-serif;font-size:var(--fs);background:var(--bg);color:var(--tx);min-height:100vh}
-button{font-family:inherit;color:var(--tx);border:0;background:var(--card2);border-radius:12px;font-size:calc(var(--fs) - 2px);padding:7px 12px;min-height:36px}
+button{font-family:inherit;color:var(--tx);border:0;background:var(--card2);border-radius:10px;font-size:13px;padding:5px 9px;min-height:30px;cursor:pointer;line-height:1.2}
 button:active{transform:scale(.96)}
 button.on{background:var(--ac);color:#fff}
 .app{max-width:640px;margin:auto}
-.left{padding:8px 8px 0}
-.right{padding:0 8px 24px}
-.card{background:var(--card);border-radius:18px;padding:10px;margin-bottom:8px}
-.video{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
+.left{padding:6px 6px 0}
+.right{padding:0 6px 20px}
+.card{background:var(--card);border-radius:14px;padding:8px;margin-bottom:6px}
+.video{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .video:fullscreen{aspect-ratio:auto;border-radius:0;width:100vw;height:100vh}
 body.mini .video{display:none}
-.title{font-size:calc(var(--fs) + 1px);font-weight:500;margin:8px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub{font-size:calc(var(--fs) - 3px);color:var(--sub);margin:0 2px}
-.seek{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);margin:6px 0 2px}
-input[type=range]{flex:1;accent-color:var(--ac);height:26px;background:none}
-.main{display:flex;justify-content:space-between;align-items:center;margin:2px 0}
-.main button{width:42px;height:42px;min-height:0;padding:0;border-radius:50%;font-size:18px;background:none}
-.main #play{width:56px;height:56px;font-size:24px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
-.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px}
-.row button,.row select{font-size:13px;padding:6px 10px;min-height:32px;border-radius:10px}
-select{font-family:inherit;color:var(--tx);background:var(--card2);border:0;border-radius:12px;min-height:36px;padding:0 8px}
-.vol{display:flex;align-items:center;gap:8px;margin-top:4px}
-.stick{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 4px}
-.tabs{display:flex;gap:6px;margin-bottom:6px}
-.tabs button{flex:1;background:var(--card);font-size:15px;padding:8px 10px;min-height:38px}
+.title{font-size:15px;font-weight:500;margin:6px 2px 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:12px;color:var(--sub);margin:0 2px}
+.seek{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin:4px 0 0}
+input[type=range]{flex:1;accent-color:var(--ac);height:22px;background:none}
+
+/* แถบควบคุมหลักรวมปุ่มเล่น + เสียงในบรรทัดเดียว */
+.ctrl-bar{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:4px 0}
+.main{display:flex;align-items:center;gap:2px}
+.main button{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;font-size:15px;background:none}
+.main #play{width:44px;height:44px;font-size:19px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;margin:0 2px}
+.vol{display:flex;align-items:center;gap:4px;flex:1;max-width:110px;font-size:13px}
+.vol input[type=range]{width:100%;min-width:45px}
+
+/* แถวเครื่องมือเสริมแบบบีบอัดแถวเดียว */
+.tools{display:flex;gap:4px;flex-wrap:wrap;justify-content:space-between;margin-top:4px}
+.tools button,.tools select{flex:1;min-width:0;font-size:12px;padding:4px 6px;min-height:28px;border-radius:8px;text-align:center;white-space:nowrap}
+select{font-family:inherit;color:var(--tx);background:var(--card2);border:0;border-radius:8px;min-height:28px;padding:0 4px;font-size:12px}
+
+/* แถบแท็บและช่องค้นหาแบบกะทัดรัด */
+.stick{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0}
+.tabs{display:flex;gap:4px;margin-bottom:4px}
+.tabs button{flex:1;background:var(--card);font-size:13px;padding:6px 8px;min-height:32px;border-radius:10px}
 .tabs button.on{background:var(--ac)}
-.sbox{display:flex;gap:8px;margin-top:8px}
-input[type=text]{flex:1;min-width:0;font-family:inherit;font-size:calc(var(--fs) + 1px);padding:14px;border-radius:16px;border:0;background:var(--card2);color:var(--tx);outline:none}
+#t3{flex:0 0 36px;padding:0}
+.sbox{display:flex;gap:4px;align-items:center}
+#kar{padding:0 8px;min-height:34px;font-size:13px;border-radius:10px;flex:none}
+input[type=text]{flex:1;min-width:0;font-family:inherit;font-size:14px;padding:7px 10px;height:34px;border-radius:10px;border:0;background:var(--card2);color:var(--tx);outline:none}
+#go{min-height:34px;padding:0 12px;font-size:13px;border-radius:10px;flex:none}
+
 ul{list-style:none;padding:0}
-li{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:8px;margin-bottom:8px;font-size:calc(var(--fs) - 1px);line-height:1.35}
-li.now{outline:2px solid var(--ac)}
-li img{width:var(--tw);height:calc(var(--tw)*.5625);object-fit:cover;border-radius:10px;flex:none}
+li{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:6px;margin-bottom:6px;font-size:14px;line-height:1.3}
+li.now{outline:2px solid var(--ac);background:var(--card2)}
+li img{width:var(--tw);height:calc(var(--tw)*.5625);object-fit:cover;border-radius:8px;flex:none}
 li .m{flex:1;min-width:0}
-li .d{font-size:calc(var(--fs) - 4px);color:var(--sub);margin-top:2px}
-.np{color:var(--ac);font-weight:500;margin-right:8px}
-li.now{background:var(--card2)}
+li .d{font-size:11px;color:var(--sub);margin-top:2px}
+.np{color:var(--ac);font-weight:500;margin-right:6px}
 li .t{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-li button{padding:0;width:46px;font-size:20px;background:var(--card2)}
+li button{padding:0;width:36px;height:36px;min-height:0;font-size:16px;background:var(--card2)}
 .hide{display:none}
 :root.light{--bg:#f3f3f6;--card:#fff;--card2:#e8e8ef;--tx:#16161c;--sub:#6b6b78}
 :root.black{--bg:#000;--card:#0c0c0c;--card2:#1b1b1b}
-.set .r{margin-bottom:18px}.set label{display:block;margin-bottom:6px}.set .v{color:var(--sub)}
-.sw{display:flex;gap:10px;flex-wrap:wrap}.dot{width:44px;height:44px;border-radius:50%;padding:0;min-height:0}
-.chk{display:flex;align-items:center;justify-content:space-between;gap:10px}.chk input{width:28px;height:28px;accent-color:var(--ac)}
-#t3{flex:0 0 46px;padding:0}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000d;padding:12px 18px;border-radius:22px;font-size:15px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
+.set .r{margin-bottom:14px}.set label{display:block;margin-bottom:4px;font-size:14px}.set .v{color:var(--sub)}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.dot{width:36px;height:36px;border-radius:50%;padding:0;min-height:0}
+.chk{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}.chk input{width:22px;height:22px;accent-color:var(--ac)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000d;padding:8px 14px;border-radius:18px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
-.empty{color:var(--sub);text-align:center;padding:16px}
-#more{width:100%;margin:4px 0 10px}
+.empty{color:var(--sub);text-align:center;padding:12px;font-size:14px}
+#more{width:100%;margin:4px 0 8px}
 @media (orientation:landscape) and (min-width:700px),(min-width:960px){
  .app{max-width:none;display:grid;grid-template-columns:var(--split) calc(100% - var(--split));height:100vh;height:100dvh}
- .left,.right{height:100%;overflow-y:auto;padding-top:10px}
- .left{padding-right:5px}.right{padding-left:5px}
+ .left,.right{height:100%;overflow-y:auto;padding-top:8px}
+ .left{padding-right:4px}.right{padding-left:4px}
  .stick{padding-top:0}
 }
 </style>
@@ -78,26 +88,43 @@ li button{padding:0;width:46px;font-size:20px;background:var(--card2)}
   <div class="title" id="title">ยังไม่ได้เลือกเพลง</div>
   <div class="sub" id="sub">ค้นหาเพลงที่แท็บ "ค้นหา"</div>
   <div class="seek"><span id="cur">0:00</span><input type="range" id="bar" min="0" max="100" value="0" step="1"><span id="dur">0:00</span></div>
-  <div class="main">
-   <button id="shuf">🔀</button><button id="prev">⏮</button>
-   <button id="play">▶</button>
-   <button id="next">⏭</button><button id="rep">🔁</button>
+  
+  <div class="ctrl-bar">
+   <div class="main">
+    <button id="shuf" title="สุ่ม">🔀</button>
+    <button id="prev" title="ก่อนหน้า">⏮</button>
+    <button id="play" title="เล่น/หยุด">▶</button>
+    <button id="next" title="ถัดไป">⏭</button>
+    <button id="rep" title="วนซ้ำ">🔁</button>
+   </div>
+   <div class="vol">🔊<input type="range" id="vol" min="0" max="100" value="100"></div>
   </div>
-  <div class="vol">🔊<input type="range" id="vol" min="0" max="100" value="100"></div>
-  <div class="row">
-   <button id="back">⏪ 10</button><button id="fwd">10 ⏩</button>
-   <select id="q"><option value="default">คุณภาพ: อัตโนมัติ</option><option value="hd1080">1080p</option><option value="hd720">720p</option><option value="large">480p</option><option value="medium">360p</option><option value="small">240p</option></select>
+
+  <div class="tools">
+   <button id="back">⏪10</button>
+   <button id="fwd">10⏩</button>
+   <select id="q"><option value="default">อัตโนมัติ</option><option value="hd1080">1080p</option><option value="hd720">720p</option><option value="large">480p</option><option value="medium">360p</option><option value="small">240p</option></select>
    <select id="spd"><option value="1">1x</option><option value="0.75">0.75x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
-   <button id="sleep">⏲ ปิดเพลง</button>
-   <button id="fs">⛶ เต็มจอ</button><button id="mode">🗕 ย่อ</button>
+   <button id="sleep">⏲</button>
+   <button id="fs">⛶</button>
+   <button id="mode">🗕</button>
   </div>
  </div></div>
 
  <div class="right">
  <div class="stick">
- <div class="tabs"><button id="t1" class="on">🔍 ค้นหา</button><button id="t2">🎶 รายการ <span id="cnt"></span></button><button id="t3">⚙</button></div>
- <div id="sarea"><div class="row" style="margin:0;justify-content:flex-start"><button id="kar">🎤 โหมดคาราโอเกะ</button><span class="sub" id="karh"></span></div>
-  <div class="sbox"><input type="text" id="url" placeholder="ชื่อเพลง หรือวางลิงก์ YouTube"><button id="go" class="on">ค้นหา</button></div></div>
+  <div class="tabs">
+   <button id="t1" class="on">🔍 ค้นหา</button>
+   <button id="t2">🎶 รายการ <span id="cnt"></span></button>
+   <button id="t3">⚙</button>
+  </div>
+  <div id="sarea">
+   <div class="sbox">
+    <button id="kar" title="โหมดคาราโอเกะ">🎤</button>
+    <input type="text" id="url" placeholder="ชื่อเพลง หรือลิงก์ YouTube">
+    <button id="go" class="on">ค้นหา</button>
+   </div>
+  </div>
  </div>
 
  <div id="p1">
@@ -105,9 +132,9 @@ li button{padding:0;width:46px;font-size:20px;background:var(--card2)}
  </div>
  <div id="p2" class="hide">
   <ul id="list"></ul>
-  <div class="row">
+  <div class="tools" style="margin-top:6px">
    <button id="exp">💾 สำรอง</button><button id="imp">📂 นำเข้า</button>
-   <button id="key">🔑 API key</button><button id="clr">🗑 ล้างรายการ</button>
+   <button id="key">🔑 คีย์</button><button id="clr">🗑 ล้าง</button>
   </div>
   <input type="file" id="file" accept=".json" class="hide">
  </div>
@@ -129,7 +156,7 @@ li button{padding:0;width:46px;font-size:20px;background:var(--card2)}
 
 <script>
 const $=id=>document.getElementById(id);
-const DEF={fs:17,tw:104,split:54,theme:'dark',acc:0,n:15,skip:true,wake:true};
+const DEF={fs:16,tw:96,split:54,theme:'dark',acc:0,n:15,skip:true,wake:true};
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let cfg=Object.assign({},DEF);try{Object.assign(cfg,JSON.parse(LS.get('ytcfg')||'{}'))}catch(e){}
 let errN=0,items=[],cur=-1,player=null,ready=false,wake=null,sleepT=null,shuffle=false,rep=0,drag=false;
@@ -143,7 +170,6 @@ let playing=false;
 function esc(t){const e=document.createElement('textarea');e.innerHTML=t;return e.value}
 
 function parse(u){u=u.trim();let m;
- // If a URL contains a playlist ID, prefer the playlist even when it also has v=.
  if((m=u.match(/[?&]list=([\w-]+)/)))return{type:'list',id:m[1]};
  if((m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})/)))return{type:'video',id:m[1]};
  if(/^[\w-]{11}$/.test(u))return{type:'video',id:u};return null}
@@ -159,7 +185,7 @@ function render(){
   const m=document.createElement('div');m.className='m';
   const t=document.createElement('span');t.className='t';t.textContent=(it.type==='list'?'📃 ':'')+it.title;t.onclick=()=>playAt(i);
   const d=document.createElement('div');d.className='d';
-  d.innerHTML=(i===cur?'<span class="np">'+(playing?'▶ กำลังเล่น':'⏸ หยุดอยู่')+'</span>':'')+(it.dur?'⏱ '+fmt(it.dur):'');
+  d.innerHTML=(i===cur?'<span class="np">'+(playing?'▶ เล่นอยู่':'⏸ หยุด')+'</span>':'')+(it.dur?'⏱ '+fmt(it.dur):'');
   m.append(t,d);
   const u=document.createElement('button');u.textContent='↑';u.onclick=()=>mv(i,-1);
   const x=document.createElement('button');x.textContent='✕';x.onclick=()=>{items.splice(i,1);if(i<cur)cur--;else if(i===cur){cur=-1;if(ready)player.stopVideo()}save();render()};
@@ -171,11 +197,11 @@ function render(){
 function upd(){
  const it=cur>=0?items[cur]:null;
  $('title').textContent=it?it.title:'ยังไม่ได้เลือกเพลง';
- $('sub').textContent=it?(playing?'▶ กำลังเล่น':'⏸ หยุดอยู่')+' · เพลงที่ '+(cur+1)+' จาก '+items.length+(it.dur?' · ความยาว '+fmt(it.dur):''):'ค้นหาเพลงที่แท็บ "ค้นหา"';
+ $('sub').textContent=it?(playing?'▶ กำลังเล่น':'⏸ หยุดอยู่')+' · '+(cur+1)+'/'+items.length+(it.dur?' · '+fmt(it.dur):''):'ค้นหาเพลงที่แท็บ "ค้นหา"';
  document.title=it?(playing?'▶ ':'⏸ ')+it.title:'เพลเยอร์ YouTube';
  try{if('mediaSession' in navigator&&it){navigator.mediaSession.metadata=new MediaMetadata({title:it.title,artist:'YouTube',artwork:it.type==='video'?[{src:'https://i.ytimg.com/vi/'+it.id+'/mqdefault.jpg',sizes:'320x180',type:'image/jpeg'}]:[]});navigator.mediaSession.playbackState=playing?'playing':'paused'}}catch(e){}
 }
-function markNow(){const id=cur>=0&&items[cur]?items[cur].id:null;document.querySelectorAll('#res li[data-id]').forEach(l=>{const on=l.dataset.id===id;l.classList.toggle('now',on);l.querySelector('.np').textContent=on?(playing?'▶ กำลังเล่น':'⏸ หยุดอยู่'):''})}
+function markNow(){const id=cur>=0&&items[cur]?items[cur].id:null;document.querySelectorAll('#res li[data-id]').forEach(l=>{const on=l.dataset.id===id;l.classList.toggle('now',on);l.querySelector('.np').textContent=on?(playing?'▶ เล่นอยู่':'⏸ หยุด'):''})}
 async function getDurs(ids,key){const out={};try{const r=await fetch('https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id='+ids.join(',')+'&key='+encodeURIComponent(key));const j=await r.json();(j.items||[]).forEach(v=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(v.contentDetails.duration||'');out[v.id]=m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0})}catch(e){}return out}
 function mv(i,d){const j=i+d;if(j<0||j>=items.length)return;[items[i],items[j]]=[items[j],items[i]];if(cur===i)cur=j;else if(cur===j)cur=i;save();render()}
 function load(it,auto){if(!ready)return;
@@ -268,11 +294,12 @@ $('q').value=LS.get('ytqual')||'default';
 $('q').onchange=()=>{LS.set('ytqual',$('q').value);if(!ready)return;const st=player.getPlayerState();
  if(st===1&&q()!=='default'){const t=player.getCurrentTime(),id=player.getVideoData().video_id;player.loadVideoById({videoId:id,startSeconds:t,suggestedQuality:q()})}
  toast('YouTube อาจไม่ทำตามเสมอไป')};
-$('mode').onclick=()=>{const m=document.body.classList.toggle('mini');$('mode').textContent=m?'🗖 ขยาย':'🗕 ย่อ'};
+$('mode').onclick=()=>{const m=document.body.classList.toggle('mini');$('mode').textContent=m?'🗖':'🗕';toast(m?'ย่อวิดีโอแล้ว':'ขยายวิดีโอแล้ว')};
 $('sleep').onclick=()=>{const opts=[0,15,30,60],cs=+$('sleep').dataset.m||0,n=opts[(opts.indexOf(cs)+1)%4];
  clearTimeout(sleepT);$('sleep').dataset.m=n;$('sleep').classList.toggle('on',n>0);
- $('sleep').textContent=n?'⏲ '+n+' นาที':'⏲ ปิดเพลง';
- if(n)sleepT=setTimeout(()=>{if(ready)player.pauseVideo();$('sleep').dataset.m=0;$('sleep').classList.remove('on');$('sleep').textContent='⏲ ปิดเพลง';toast('หยุดเพลงตามเวลาที่ตั้ง')},n*60000)};
+ $('sleep').textContent=n?'⏲'+n:'⏲';
+ toast(n?'ตั้งเวลาปิดใน '+n+' นาที':'ยกเลิกตั้งเวลาปิด');
+ if(n)sleepT=setTimeout(()=>{if(ready)player.pauseVideo();$('sleep').dataset.m=0;$('sleep').classList.remove('on');$('sleep').textContent='⏲';toast('หยุดเพลงตามเวลาที่ตั้ง')},n*60000)};
 
 /* ---------- tabs & misc ---------- */
 function tab(n){$('sarea').classList.toggle('hide',n!==1);[1,2,3].forEach(k=>{$('p'+k).classList.toggle('hide',n!==k);$('t'+k).classList.toggle('on',n===k)})}
@@ -285,8 +312,8 @@ $('imp').onclick=()=>$('file').click();
 $('file').onchange=async e=>{try{const file=e.target.files&&e.target.files[0];if(!file)return;if(file.size>2*1024*1024)throw Error('large');const j=JSON.parse(await file.text());if(!Array.isArray(j)||j.length>500)throw Error('format');const seen=new Set(items.map(x=>x.type+':'+x.id));const valid=[];for(const x of j){if(!x||!['video','list'].includes(x.type)||typeof x.id!=='string'||!(x.type==='video'?/^[\w-]{11}$/.test(x.id):/^[\w-]{10,100}$/.test(x.id))||typeof x.title!=='string'||!x.title.trim()||x.title.length>300)continue;const dur=Number(x.dur);const item={type:x.type,id:x.id,title:x.title.trim(),dur:Number.isFinite(dur)&&dur>=0?Math.min(dur,864000):0};const k=item.type+':'+item.id;if(!seen.has(k)){seen.add(k);valid.push(item)}}items=items.concat(valid);save();render();toast('นำเข้า '+valid.length+' รายการ')}catch(x){toast('ไฟล์ไม่ถูกต้อง หรือไฟล์ใหญ่เกิน 2 MB')}e.target.value=''};
 try{const M=navigator.mediaSession;M.setActionHandler('play',()=>ready&&player.playVideo());M.setActionHandler('pause',()=>ready&&player.pauseVideo());M.setActionHandler('nexttrack',()=>next(false));M.setActionHandler('previoustrack',prev)}catch(e){}
 let kar=LS.get('ytkar')==='1';
-function karUI(){$('kar').classList.toggle('on',kar);$('karh').textContent=kar?'ค้นหาเวอร์ชันคาราโอเกะให้อัตโนมัติ':'';$('url').placeholder=kar?'ชื่อเพลงที่อยากร้อง':'ชื่อเพลง หรือวางลิงก์ YouTube'}
-$('kar').onclick=()=>{kar=!kar;LS.set('ytkar',kar?'1':'0');karUI()};karUI();
+function karUI(){$('kar').classList.toggle('on',kar);$('url').placeholder=kar?'🎤 ค้นหาคาราโอเกะ...':'ชื่อเพลง หรือลิงก์ YouTube'}
+$('kar').onclick=()=>{kar=!kar;LS.set('ytkar',kar?'1':'0');karUI();toast(kar?'โหมดคาราโอเกะ: เปิด':'โหมดคาราโอเกะ: ปิด')};karUI();
 $('fs').onclick=async()=>{const v=document.querySelector('.video');try{if(document.fullscreenElement){await document.exitFullscreen()}else{await v.requestFullscreen();try{await screen.orientation.lock('landscape')}catch(e){}}}catch(e){toast('เครื่องนี้ไม่รองรับเต็มจอ')}};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){try{screen.orientation.unlock()}catch(e){}}});
 const ACC=[['#ff5a5f','#ff8a5c'],['#3b82f6','#22d3ee'],['#22c55e','#a3e635'],['#a855f7','#ec4899'],['#f59e0b','#facc15']];
