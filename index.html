@@ -60,6 +60,8 @@ input[type=text]{flex:1;min-width:0;font-family:inherit;font-size:14px;padding:7
 .lyr-head span{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lyr-btns{display:flex;gap:4px;flex:none}
 .lyr-body{white-space:pre-line;font-size:15px;line-height:1.65;max-height:55vh;overflow-y:auto;padding-right:4px;color:var(--tx)}
+.lyr-line{padding:3px 6px;border-radius:6px;transition:background .2s,color .2s,transform .2s;color:var(--sub)}
+.lyr-line.active{background:var(--card2);color:var(--tx);font-weight:500;border-left:3px solid var(--ac);padding-left:8px}
 .lyr-src{font-size:11px;color:var(--sub);margin-top:8px;text-align:right}
 
 ul{list-style:none;padding:0}
@@ -164,6 +166,7 @@ li button{padding:0;width:36px;height:36px;min-height:0;font-size:16px;backgroun
    <div class="lyr-head">
     <span id="lyr_title">เนื้อเพลง</span>
     <div class="lyr-btns">
+     <button id="lyr_auto" class="on" title="เลื่อนตามเพลงอัตโนมัติ">↕ ออโต้</button>
      <button id="lyr_gg" title="ค้นหาใน Google">🌐 ค้นหาเพิ่ม</button>
      <button id="lyr_close" title="ปิดเนื้อเพลง">✕</button>
     </div>
@@ -315,7 +318,87 @@ async function go(more){
 $('more').onclick=()=>go(true);
 try{new IntersectionObserver(e=>{if(e[0].isIntersecting&&nextTok&&sc){sc=false;go(true)}},{rootMargin:'200px'}).observe($('more'))}catch(e){}
 
-/* ---------- lyrics ---------- */
+/* ---------- lyrics & auto-scroll ---------- */
+let syncedLines=[],activeLyricIdx=-1,autoScroll=LS.get('ytlyrscroll')!=='0';
+function updateAutoScrollBtn(){
+ const b=$('lyr_auto');
+ if(!b)return;
+ b.classList.toggle('on',autoScroll);
+ b.textContent=autoScroll?'↕ ออโต้':'↕ ปิดออโต้';
+}
+updateAutoScrollBtn();
+
+function parseSyncedLyrics(lrc){
+ const out=[];
+ lrc.split(/\r?\n/).forEach(line=>{
+  const m=line.match(/^\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\](.*)$/);
+  if(m){
+   const min=+m[1],sec=+m[2],ms=m[3]?+(m[3].padEnd(3,'0'))/1000:0;
+   const t=min*60+sec+ms;
+   const txt=m[4].trim();
+   if(txt)out.push({t,txt});
+  }
+ });
+ return out.sort((a,b)=>a.t-b.t);
+}
+
+function renderLyricsContent(foundText,syncedRaw,srcLabel){
+ const box=$('lyr_text');
+ syncedLines=[];
+ activeLyricIdx=-1;
+ if(syncedRaw){
+  const parsed=parseSyncedLyrics(syncedRaw);
+  if(parsed.length>=3){
+   syncedLines=parsed;
+   box.style.whiteSpace='normal';
+   box.innerHTML='';
+   parsed.forEach((item,idx)=>{
+    const div=document.createElement('div');
+    div.className='lyr-line';
+    div.dataset.idx=idx;
+    div.textContent=item.txt;
+    div.onclick=()=>{
+     if(ready&&player&&typeof player.seekTo==='function'){
+      player.seekTo(item.t,true);
+      toast('ข้ามไปท่อน '+fmt(item.t));
+     }
+    };
+    box.appendChild(div);
+   });
+   $('lyr_src').textContent=srcLabel+' · เลื่อนตามเวลาเพลงอัตโนมัติ (แตะท่อนเพื่อข้าม)';
+   syncLyricsToTime();
+   return;
+  }
+ }
+ box.style.whiteSpace='pre-line';
+ box.textContent=foundText;
+ $('lyr_src').textContent=srcLabel+(foundText?' · เนื้อเพลงแบบไม่มีเวลาจับจังหวะ':'');
+}
+
+function syncLyricsToTime(){
+ if(!syncedLines.length||activeTab!==4||!ready||!player||typeof player.getCurrentTime!=='function')return;
+ const curTime=player.getCurrentTime();
+ if(!Number.isFinite(curTime))return;
+ // ชดเชยเล็กน้อย 0.25 วินาทีให้ไฮไลต์ทันจังหวะร้อง
+ const t=curTime+0.25;
+ let idx=-1;
+ for(let i=0;i<syncedLines.length;i++){
+  if(syncedLines[i].t<=t)idx=i;
+  else break;
+ }
+ if(idx!==activeLyricIdx){
+  activeLyricIdx=idx;
+  const lines=document.querySelectorAll('#lyr_text .lyr-line');
+  lines.forEach((el,i)=>{
+   const isAct=i===idx;
+   el.classList.toggle('active',isAct);
+   if(isAct&&autoScroll){
+    el.scrollIntoView({behavior:'smooth',block:'center'});
+   }
+  });
+ }
+}
+
 function cleanSongTitle(raw){
  return raw
   .replace(/\[.*?\]|\(.*?\)|【.*?】|「.*?」/g,' ')
@@ -331,22 +414,61 @@ async function fetchLyrics(){
  tab(4);
  const rawTitle=it.title;
  const clean=cleanSongTitle(rawTitle)||rawTitle;
+ syncedLines=[];
+ activeLyricIdx=-1;
  $('lyr_title').textContent='📝 '+clean;
+ $('lyr_text').style.whiteSpace='pre-line';
  $('lyr_text').textContent='กำลังค้นหาเนื้อเพลง...';
  $('lyr_src').textContent='';
  $('lyr_gg').onclick=()=>window.open('https://www.google.com/search?q='+encodeURIComponent('เนื้อเพลง '+clean),'_blank');
 
  const key=LS.get('ytkey')||'';
- let foundText='',srcLabel='';
+ let foundText='',syncedRaw='',srcLabel='';
 
- // 1. ลองดึงคำอธิบายวิดีโอ (Description) จาก YouTube ก่อน เผื่อมีเนื้อเพลงแปะไว้
- if(key&&it.type==='video'){
+ // 1. ค้นหาจากฐานข้อมูลเนื้อเพลงสาธารณะ (LRCLIB) เพื่อเอาเนื้อเพลงแบบจับเวลา (syncedLyrics)
+ try{
+  const r=await fetch('https://lrclib.net/api/search?q='+encodeURIComponent(clean));
+  const arr=await r.json();
+  if(Array.isArray(arr)&&arr.length){
+   const hitSynced=arr.find(x=>x.syncedLyrics);
+   const hitPlain=arr.find(x=>x.plainLyrics);
+   if(hitSynced){
+    syncedRaw=hitSynced.syncedLyrics;
+    foundText=hitSynced.plainLyrics||syncedRaw.replace(/\[\d+:\d+(?:\.\d+)?\]/g,'').trim();
+    srcLabel='ที่มา: LRCLIB ('+(hitSynced.artistName?hitSynced.artistName+' - ':'')+hitSynced.trackName+')';
+   }else if(hitPlain){
+    foundText=hitPlain.plainLyrics;
+    srcLabel='ที่มา: LRCLIB ('+(hitPlain.artistName?hitPlain.artistName+' - ':'')+hitPlain.trackName+')';
+   }
+  }
+ }catch(e){}
+
+ // 2. ลองแยก ศิลปิน - ชื่อเพลง แล้วค้นหาซ้ำอีกรอบ
+ if(!foundText&&!syncedRaw&&rawTitle.includes('-')){
+  const parts=rawTitle.split('-').map(s=>cleanSongTitle(s)).filter(Boolean);
+  if(parts.length>=2){
+   try{
+    const r=await fetch('https://lrclib.net/api/search?track_name='+encodeURIComponent(parts[0])+'&artist_name='+encodeURIComponent(parts[1]));
+    const arr=await r.json();
+    if(Array.isArray(arr)&&arr.length){
+     const hit=arr.find(x=>x.syncedLyrics)||arr.find(x=>x.plainLyrics);
+     if(hit){
+      syncedRaw=hit.syncedLyrics||'';
+      foundText=hit.plainLyrics||(syncedRaw?syncedRaw.replace(/\[\d+:\d+(?:\.\d+)?\]/g,'').trim():'');
+      srcLabel='ที่มา: LRCLIB';
+     }
+    }
+   }catch(e){}
+  }
+ }
+
+ // 3. ลองดึงคำอธิบายวิดีโอ (Description) จาก YouTube เผื่อมีเนื้อเพลงแปะไว้
+ if(!foundText&&!syncedRaw&&key&&it.type==='video'){
   try{
    const r=await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet&id='+it.id+'&key='+encodeURIComponent(key));
    const j=await r.json();
    const desc=(j.items&&j.items[0]&&j.items[0].snippet&&j.items[0].snippet.description)||'';
    const lines=desc.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-   // กรองบรรทัดที่ไม่ใช่ลิงก์หรือเครดิตสั้นๆ
    const lyricLines=desc.split(/\r?\n/).filter(l=>!/https?:\/\/|facebook|instagram|tiktok|twitter|youtube\.com|line\s*:|ติดต่องาน|subscribe/i.test(l));
    const joined=lyricLines.join('\n').trim();
    if(lines.length>=8&&joined.length>=120){
@@ -356,39 +478,8 @@ async function fetchLyrics(){
   }catch(e){}
  }
 
- // 2. ค้นหาจากฐานข้อมูลเนื้อเพลงสาธารณะ (LRCLIB)
- if(!foundText){
-  try{
-   const r=await fetch('https://lrclib.net/api/search?q='+encodeURIComponent(clean));
-   const arr=await r.json();
-   if(Array.isArray(arr)&&arr.length){
-    const hit=arr.find(x=>x.plainLyrics)||arr.find(x=>x.syncedLyrics);
-    if(hit){
-     foundText=hit.plainLyrics||hit.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g,'').trim();
-     srcLabel='ที่มา: LRCLIB ('+(hit.artistName?hit.artistName+' - ':'')+hit.trackName+')';
-    }
-   }
-  }catch(e){}
- }
-
- // 3. ลองแยก ศิลปิน - ชื่อเพลง แล้วค้นหาซ้ำอีกรอบ
- if(!foundText&&rawTitle.includes('-')){
-  const parts=rawTitle.split('-').map(s=>cleanSongTitle(s)).filter(Boolean);
-  if(parts.length>=2){
-   try{
-    const r=await fetch('https://lrclib.net/api/search?track_name='+encodeURIComponent(parts[0])+'&artist_name='+encodeURIComponent(parts[1]));
-    const arr=await r.json();
-    if(Array.isArray(arr)&&arr.length&&arr[0].plainLyrics){
-     foundText=arr[0].plainLyrics;
-     srcLabel='ที่มา: LRCLIB';
-    }
-   }catch(e){}
-  }
- }
-
- if(foundText){
-  $('lyr_text').textContent=foundText;
-  $('lyr_src').textContent=srcLabel;
+ if(foundText||syncedRaw){
+  renderLyricsContent(foundText,syncedRaw,srcLabel);
  }else{
   $('lyr_text').textContent='ไม่พบเนื้อเพลงอัตโนมัติสำหรับเพลงนี้\n\nกดปุ่ม "🌐 ค้นหาเพิ่ม" ด้านบนเพื่อค้นหาเนื้อเพลงใน Google ได้ทันทีครับ';
   $('lyr_src').textContent='';
@@ -398,6 +489,13 @@ async function fetchLyrics(){
 $('lyr').onclick=()=>{
  if(activeTab===4){tab(lastTab);return}
  fetchLyrics();
+};
+$('lyr_auto').onclick=()=>{
+ autoScroll=!autoScroll;
+ LS.set('ytlyrscroll',autoScroll?'1':'0');
+ updateAutoScrollBtn();
+ toast(autoScroll?'เปิดเลื่อนเนื้อเพลงตามเพลง':'ปิดเลื่อนเนื้อเพลงอัตโนมัติ');
+ if(autoScroll)syncLyricsToTime();
 };
 $('lyr_close').onclick=()=>tab(lastTab);
 
@@ -415,7 +513,8 @@ function onYouTubeIframeAPIReady(){
 async function lock(){try{if(cfg.wake&&'wakeLock'in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.onrelease=()=>wake=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ready&&player.getPlayerState()===1)lock()});
 setInterval(()=>{if(!ready||drag)return;try{const d=player.getDuration(),c=player.getCurrentTime();if(d&&cur>=0&&items[cur]&&items[cur].type==='video'&&!items[cur].dur&&player.getVideoData().video_id===items[cur].id){items[cur].dur=Math.round(d);save();render()}
- if(d){$('bar').max=Math.floor(d);$('bar').value=Math.floor(c);$('cur').textContent=fmt(c);$('dur').textContent=fmt(d)}}catch(e){}},500);
+ if(d){$('bar').max=Math.floor(d);$('bar').value=Math.floor(c);$('cur').textContent=fmt(c);$('dur').textContent=fmt(d)}
+ syncLyricsToTime()}catch(e){}},500);
 $('bar').addEventListener('input',()=>{drag=true;$('cur').textContent=fmt($('bar').value)});
 $('bar').addEventListener('change',()=>{if(ready)player.seekTo(+$('bar').value,true);drag=false});
 $('vol').oninput=()=>{if(ready)player.setVolume(+$('vol').value)};
