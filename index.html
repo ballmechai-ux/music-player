@@ -23,11 +23,12 @@ button.on{background:var(--ac);color:#fff}
 .card{background:var(--card);border-radius:14px;padding:8px;margin-bottom:6px}
 .video{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.video:fullscreen{display:flex;flex-direction:column;aspect-ratio:auto;border-radius:0;width:100vw;height:100vh;background:#000}
-.video:fullscreen #yt{position:relative;flex:1 1 auto;width:100%;min-height:140px}
+.video:fullscreen,.video:-webkit-full-screen,.video.pseudo-fs{display:flex !important;flex-direction:column !important;aspect-ratio:auto !important;border-radius:0 !important;width:100vw !important;height:100vh !important;height:100dvh !important;background:#000 !important;position:fixed !important;inset:0 !important;z-index:9999 !important}
+.video:fullscreen #yt,.video:-webkit-full-screen #yt,.video.pseudo-fs #yt{position:relative !important;flex:1 1 auto !important;width:100% !important;height:auto !important;min-height:140px !important}
 .fs-lyr{display:none}
-.video:fullscreen .fs-lyr{display:flex;flex-direction:column;flex:0 0 auto;max-height:38vh;background:rgba(10,10,16,.94);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.15);padding:8px 14px 12px;z-index:20}
-.video:fullscreen.no-fs-lyr .fs-lyr{display:none}
+.video:fullscreen .fs-lyr,.video:-webkit-full-screen .fs-lyr,.video.pseudo-fs .fs-lyr{display:flex !important;flex-direction:column;flex:0 0 auto;max-height:38vh;background:rgba(10,10,16,.95);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.15);padding:8px 14px 12px;z-index:20}
+.video.no-fs-lyr .fs-lyr{display:none !important}
+.fs-exit-btn{background:var(--ac) !important;color:#fff !important;font-weight:500}
 .fs-lyr-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px;color:var(--sub)}
 .fs-lyr-title{color:var(--tx);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
 .fs-lyr-btns{display:flex;gap:4px;flex:none}
@@ -111,7 +112,7 @@ li button{padding:0;width:36px;height:36px;min-height:0;font-size:16px;backgroun
 <body>
 <div class="app">
  <div class="left"><div class="card">
-  <div class="video"><div id="yt"></div><div class="fs-lyr" id="fs_lyr"><div class="fs-lyr-bar"><span class="fs-lyr-title" id="fs_lyr_title">เนื้อเพลง</span><div class="fs-lyr-btns"><button id="fs_lyr_auto" class="on">↕ ออโต้</button><button id="fs_lyr_toggle">ซ่อนแถบ</button></div></div><div class="fs-lyr-scroll" id="fs_lyr_box">กำลังโหลดเนื้อเพลง...</div></div></div>
+  <div class="video"><div id="yt"></div><div class="fs-lyr" id="fs_lyr"><div class="fs-lyr-bar"><span class="fs-lyr-title" id="fs_lyr_title">เนื้อเพลง</span><div class="fs-lyr-btns"><button id="fs_lyr_slow" title="ช้าลง 0.5 วิ">-0.5วิ</button><button id="fs_lyr_fast" title="เร็วขึ้น 0.5 วิ">+0.5วิ</button><button id="fs_lyr_auto" class="on">↕ ออโต้</button><button id="fs_lyr_toggle">ซ่อนแถบ</button><button id="fs_exit" class="fs-exit-btn">✕ ออกเต็มจอ</button></div></div><div class="fs-lyr-scroll" id="fs_lyr_box">กำลังโหลดเนื้อเพลง...</div></div></div>
   <div class="title" id="title">ยังไม่ได้เลือกเพลง</div>
   <div class="sub" id="sub">ค้นหาเพลงที่แท็บ "ค้นหา"</div>
   <div class="seek"><span id="cur">0:00</span><input type="range" id="bar" min="0" max="100" value="0" step="1"><span id="dur">0:00</span></div>
@@ -184,8 +185,10 @@ li button{padding:0;width:36px;height:36px;min-height:0;font-size:16px;backgroun
    <div class="lyr-head">
     <span id="lyr_title">เนื้อเพลง</span>
     <div class="lyr-btns">
+     <button id="lyr_slow" title="เนื้อเพลงมาไวไป (ช้าลง 0.5 วิ)">-0.5วิ</button>
+     <button id="lyr_fast" title="เนื้อเพลงมาช้าไป (เร็วขึ้น 0.5 วิ)">+0.5วิ</button>
      <button id="lyr_auto" class="on" title="เลื่อนตามเพลงอัตโนมัติ">↕ ออโต้</button>
-     <button id="lyr_gg" title="ค้นหาใน Google">🌐 ค้นหาเพิ่ม</button>
+     <button id="lyr_gg" title="ค้นหาใน Google">🌐 ค้นหา</button>
      <button id="lyr_close" title="ปิดเนื้อเพลง">✕</button>
     </div>
    </div>
@@ -251,7 +254,7 @@ function load(it,auto){if(!ready)return;
  if(it.type==='list')auto?player.loadPlaylist({list:it.id,listType:'playlist'}):player.cuePlaylist({list:it.id,listType:'playlist'});
  else auto?player.loadVideoById({videoId:it.id,suggestedQuality:q()}):player.cueVideoById(it.id)}
 function addItem(o){let i=items.findIndex(x=>x.id===o.id);if(i<0){items.push(o);i=items.length-1;save();render();return{i,isNew:true}}if(!items[i].dur&&o.dur){items[i].dur=o.dur;save();render()}return{i,isNew:false}}
-function playAt(i,auto=true){cur=i;save();render();load(items[i],auto);if(activeTab===4||(document.fullscreenElement&&cfg.fsLyric))fetchLyrics(activeTab!==4)}
+function playAt(i,auto=true){cur=i;save();render();load(items[i],auto);if(activeTab===4||(isVideoFull()&&cfg.fsLyric))fetchLyrics(activeTab!==4)}
 function next(auto){
  if(!items.length)return;let n;
  if(shuffle&&items.length>1){do{n=Math.floor(Math.random()*items.length)}while(n===cur)}
@@ -337,7 +340,14 @@ $('more').onclick=()=>go(true);
 try{new IntersectionObserver(e=>{if(e[0].isIntersecting&&nextTok&&sc){sc=false;go(true)}},{rootMargin:'200px'}).observe($('more'))}catch(e){}
 
 /* ---------- lyrics & auto-scroll ---------- */
-let syncedLines=[],plainLines=[],activeLyricIdx=-1,autoScroll=LS.get('ytlyrscroll')!=='0',lyricMode='none';
+let syncedLines=[],plainLines=[],activeLyricIdx=-1,autoScroll=LS.get('ytlyrscroll')!=='0',lyricMode='none',lyricOffset=0;
+function adjustLyricOffset(delta){
+ lyricOffset=Math.round((lyricOffset+delta)*10)/10;
+ activeLyricIdx=-1;
+ syncLyricsToTime();
+ const sign=lyricOffset>0?'+':'';
+ toast('ปรับจังหวะเนื้อเพลง: '+sign+lyricOffset.toFixed(1)+' วิ');
+}
 function updateAutoScrollBtn(){
  [ $('lyr_auto'), $('fs_lyr_auto') ].forEach(b=>{
   if(!b)return;
@@ -492,30 +502,34 @@ function scrollLyricLineIntoBox(el){
  box.scrollTo({top:Math.max(0,targetTop),behavior:'smooth'});
 }
 
+function isVideoFull(){
+ const v=document.querySelector('.video');
+ return !!(document.fullscreenElement||document.webkitFullscreenElement||(v&&v.classList.contains('pseudo-fs')));
+}
 function syncLyricsToTime(){
- const isFs=!!document.fullscreenElement;
+ const isFs=isVideoFull();
  if(lyricMode==='none'||(activeTab!==4&&!isFs)||!ready||!player||typeof player.getCurrentTime!=='function')return;
  const curTime=player.getCurrentTime();
  if(!Number.isFinite(curTime))return;
  let idx=-1;
 
  if(lyricMode==='synced'&&syncedLines.length){
-  // เผื่อเวลาล่วงหน้า 0.45 วินาที ให้สายตาจับจังหวะขึ้นคำร้องได้ทัน
-  const t=curTime+0.45;
+  // ใช้ lyricOffset ที่ผู้ใช้ปรับได้ (ค่าเริ่มต้น 0.2 วิ)
+  const t=curTime+0.2+lyricOffset;
   for(let i=0;i<syncedLines.length;i++){
    if(syncedLines[i].t<=t)idx=i;
    else break;
   }
-  // ช่วงอินโทรก่อนเข้าท่อนแรก ให้เตรียมไฮไลต์บรรทัดแรกไว้รอ
   if(idx<0&&syncedLines.length)idx=0;
  }else if(lyricMode==='estimated'&&plainLines.length){
   const dur=(typeof player.getDuration==='function'?player.getDuration():0)||(cur>=0&&items[cur]?items[cur].dur:0);
+  const adjTime=curTime+lyricOffset;
   if(dur>10){
    const startT=Math.min(18,dur*0.08);
    const endT=Math.max(startT+10,dur*0.93);
-   if(curTime<startT)idx=0;
-   else if(curTime>=endT)idx=plainLines.length-1;
-   else idx=Math.min(plainLines.length-1,Math.floor(((curTime-startT)/(endT-startT))*plainLines.length));
+   if(adjTime<startT)idx=0;
+   else if(adjTime>=endT)idx=plainLines.length-1;
+   else idx=Math.min(plainLines.length-1,Math.floor(((adjTime-startT)/(endT-startT))*plainLines.length));
   }
  }
 
@@ -565,16 +579,31 @@ async function fetchLyrics(silentTab=false){
  const clean=cleanSongTitle(rawTitle)||rawTitle;
  syncedLines=[];
  activeLyricIdx=-1;
+ lyricOffset=0;
  $('lyr_title').textContent='📝 '+clean;
  $('lyr_text').style.whiteSpace='pre-line';
  $('lyr_text').textContent='กำลังค้นหาเนื้อเพลง...';
  $('lyr_src').textContent='';
+ if($('fs_lyr_title'))$('fs_lyr_title').textContent='📝 '+clean;
+ if($('fs_lyr_box'))$('fs_lyr_box').innerHTML='<div class="fs-lyr-plain">กำลังค้นหาเนื้อเพลง...</div>';
  $('lyr_gg').onclick=()=>window.open('https://www.google.com/search?q='+encodeURIComponent('เนื้อเพลง '+clean),'_blank');
 
  const key=LS.get('ytkey')||'';
  let foundText='',syncedRaw='',srcLabel='';
 
- // 1. ค้นหาจากฐานข้อมูลเนื้อเพลงสาธารณะ (LRCLIB) เพื่อเอาเนื้อเพลงแบบจับเวลา (syncedLyrics)
+ // 1. ค้นหาจากฐานข้อมูลเนื้อเพลงสาธารณะ (LRCLIB) และเลือกไฟล์ที่ความยาวเพลงใกล้เคียงกับคลิป YouTube ที่สุด
+ const vidDur=(ready&&player&&typeof player.getDuration==='function'?player.getDuration():0)||(it.dur||0);
+ const pickBest=(arr)=>{
+  if(!Array.isArray(arr)||!arr.length)return null;
+  const synced=arr.filter(x=>x.syncedLyrics);
+  const pool=synced.length?synced:arr.filter(x=>x.plainLyrics);
+  if(!pool.length)return null;
+  if(vidDur>10){
+   pool.sort((a,b)=>Math.abs((a.duration||vidDur)-vidDur)-Math.abs((b.duration||vidDur)-vidDur));
+  }
+  return pool[0];
+ };
+
  const queries=[clean];
  if(rawTitle.includes('-')){
   rawTitle.split('-').map(s=>cleanSongTitle(s)).filter(Boolean).forEach(p=>{if(!queries.includes(p))queries.push(p)});
@@ -584,16 +613,15 @@ async function fetchLyrics(silentTab=false){
   try{
    const r=await fetch('https://lrclib.net/api/search?q='+encodeURIComponent(qStr));
    const arr=await r.json();
-   if(Array.isArray(arr)&&arr.length){
-    const hitSynced=arr.find(x=>x.syncedLyrics);
-    const hitPlain=arr.find(x=>x.plainLyrics);
-    if(hitSynced){
-     syncedRaw=hitSynced.syncedLyrics;
-     foundText=hitSynced.plainLyrics||syncedRaw.replace(/\[\d+:\d+(?:\.\d+)?\]/g,'').trim();
-     srcLabel='ที่มา: LRCLIB ('+(hitSynced.artistName?hitSynced.artistName+' - ':'')+hitSynced.trackName+')';
-    }else if(!foundText&&hitPlain){
-     foundText=hitPlain.plainLyrics;
-     srcLabel='ที่มา: LRCLIB ('+(hitPlain.artistName?hitPlain.artistName+' - ':'')+hitPlain.trackName+')';
+   const best=pickBest(arr);
+   if(best){
+    if(best.syncedLyrics){
+     syncedRaw=best.syncedLyrics;
+     foundText=best.plainLyrics||syncedRaw.replace(/\[\d+:\d+(?:\.\d+)?\]/g,'').trim();
+     srcLabel='ที่มา: LRCLIB ('+(best.artistName?best.artistName+' - ':'')+best.trackName+')';
+    }else if(!foundText&&best.plainLyrics){
+     foundText=best.plainLyrics;
+     srcLabel='ที่มา: LRCLIB ('+(best.artistName?best.artistName+' - ':'')+best.trackName+')';
     }
    }
   }catch(e){}
@@ -637,8 +665,10 @@ async function fetchLyrics(silentTab=false){
  if(foundText||syncedRaw){
   renderLyricsContent(foundText,syncedRaw,srcLabel);
  }else{
-  $('lyr_text').textContent='ไม่พบเนื้อเพลงอัตโนมัติสำหรับเพลงนี้\n\nกดปุ่ม "🌐 ค้นหาเพิ่ม" ด้านบนเพื่อค้นหาเนื้อเพลงใน Google ได้ทันทีครับ';
+  const msg='ไม่พบเนื้อเพลงอัตโนมัติสำหรับเพลงนี้\n\nกดปุ่ม "🌐 ค้นหาเพิ่ม" เพื่อค้นหาเนื้อเพลงใน Google ได้ครับ';
+  $('lyr_text').textContent=msg;
   $('lyr_src').textContent='';
+  renderFsLyrics('📝 '+clean,msg,'');
  }
 }
 
@@ -654,6 +684,10 @@ $('lyr_auto').onclick=()=>{
  if(autoScroll)syncLyricsToTime();
 };
 $('lyr_close').onclick=()=>tab(lastTab);
+$('lyr_slow').onclick=()=>adjustLyricOffset(-0.5);
+$('lyr_fast').onclick=()=>adjustLyricOffset(0.5);
+$('fs_lyr_slow').onclick=()=>adjustLyricOffset(-0.5);
+$('fs_lyr_fast').onclick=()=>adjustLyricOffset(0.5);
 $('fs_lyr_auto').onclick=()=>{
  autoScroll=!autoScroll;
  LS.set('ytlyrscroll',autoScroll?'1':'0');
@@ -681,7 +715,7 @@ async function lock(){try{if(cfg.wake&&'wakeLock'in navigator&&!wake){wake=await
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ready&&player.getPlayerState()===1)lock()});
 setInterval(()=>{if(!ready||drag)return;try{const d=player.getDuration(),c=player.getCurrentTime();if(d&&cur>=0&&items[cur]&&items[cur].type==='video'&&!items[cur].dur&&player.getVideoData().video_id===items[cur].id){items[cur].dur=Math.round(d);save();render()}
  if(d){$('bar').max=Math.floor(d);$('bar').value=Math.floor(c);$('cur').textContent=fmt(c);$('dur').textContent=fmt(d)}
- syncLyricsToTime()}catch(e){}},500);
+ syncLyricsToTime()}catch(e){}},250);
 $('bar').addEventListener('input',()=>{drag=true;$('cur').textContent=fmt($('bar').value)});
 $('bar').addEventListener('change',()=>{if(ready)player.seekTo(+$('bar').value,true);drag=false});
 $('vol').oninput=()=>{if(ready)player.setVolume(+$('vol').value)};
@@ -724,8 +758,38 @@ try{const M=navigator.mediaSession;M.setActionHandler('play',()=>ready&&player.p
 let kar=LS.get('ytkar')==='1';
 function karUI(){$('kar').classList.toggle('on',kar);$('url').placeholder=kar?'🎤 ค้นหาคาราโอเกะ...':'ชื่อเพลง หรือลิงก์ YouTube'}
 $('kar').onclick=()=>{kar=!kar;LS.set('ytkar',kar?'1':'0');karUI();toast(kar?'โหมดคาราโอเกะ: เปิด':'โหมดคาราโอเกะ: ปิด')};karUI();
-$('fs').onclick=async()=>{const v=document.querySelector('.video');try{if(document.fullscreenElement){await document.exitFullscreen()}else{applyFsLyricClass();await v.requestFullscreen();if(cfg.fsLyric&&cur>=0&&lyricMode==='none'&&!syncedLines.length&&!plainLines.length){fetchLyrics(true)}else{renderFsLyrics($('lyr_title').textContent,$('lyr_text').textContent,'');syncLyricsToTime()}try{await screen.orientation.lock('landscape')}catch(e){}}}catch(e){toast('เครื่องนี้ไม่รองรับเต็มจอ')}};
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){try{screen.orientation.unlock()}catch(e){}}});
+async function enterFull(){
+ const v=document.querySelector('.video');
+ applyFsLyricClass();
+ let ok=false;
+ try{
+  if(v.requestFullscreen){await v.requestFullscreen();ok=true;}
+  else if(v.webkitRequestFullscreen){await v.webkitRequestFullscreen();ok=true;}
+ }catch(e){}
+ if(!ok){
+  v.classList.add('pseudo-fs');
+ }
+ if(cfg.fsLyric&&cur>=0&&lyricMode==='none'&&!syncedLines.length&&!plainLines.length){
+  fetchLyrics(true);
+ }else{
+  renderFsLyrics($('lyr_title').textContent,$('lyr_text').textContent,'');
+  activeLyricIdx=-1;
+  syncLyricsToTime();
+ }
+ try{await screen.orientation.lock('landscape')}catch(e){}
+}
+async function exitFull(){
+ const v=document.querySelector('.video');
+ v.classList.remove('pseudo-fs');
+ try{
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else if(document.webkitFullscreenElement)await document.webkitExitFullscreen();
+ }catch(e){}
+ try{screen.orientation.unlock()}catch(e){}
+}
+$('fs').onclick=()=>{isVideoFull()?exitFull():enterFull()};
+$('fs_exit').onclick=()=>exitFull();
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){document.querySelector('.video').classList.remove('pseudo-fs');try{screen.orientation.unlock()}catch(e){}}});
 const ACC=[['#ff5a5f','#ff8a5c'],['#3b82f6','#22d3ee'],['#22c55e','#a3e635'],['#a855f7','#ec4899'],['#f59e0b','#facc15']];
 function applyCfg(){const r=document.documentElement;r.style.setProperty('--fs',cfg.fs+'px');r.style.setProperty('--tw',cfg.tw+'px');r.style.setProperty('--split',cfg.split+'%');
  const a=ACC[cfg.acc]||ACC[0];r.style.setProperty('--ac',a[0]);r.style.setProperty('--ac2',a[1]);r.className=cfg.theme==='dark'?'':cfg.theme}
