@@ -232,6 +232,22 @@ body.dex-mode .left,body.dex-mode .right{height:100%;overflow-y:auto;padding-top
 const $=id=>document.getElementById(id);
 const DEF={fs:16,tw:96,split:54,theme:'dark',acc:0,n:15,skip:true,wake:true,fsLyric:true};
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+/* หลายคีย์: ถ้าโควตาคีย์หนึ่งหมด สลับไปคีย์ถัดไปแล้วลองใหม่อัตโนมัติ */
+const keyList=()=>{try{const a=JSON.parse(LS.get('ytkeys')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const _fetch=window.fetch.bind(window);
+window.fetch=async function(u,o){
+ if(typeof u!=='string'||u.indexOf('googleapis.com/youtube/v3/')<0)return _fetch(u,o);
+ let r=await _fetch(u,o);const ks=keyList();
+ for(let t=0;t<ks.length-1;t++){
+  let j;try{j=await r.clone().json()}catch(e){return r}
+  const rs=(j&&j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason)||'';
+  if(['quotaExceeded','dailyLimitExceeded','rateLimitExceeded'].indexOf(rs)<0)return r;
+  const nk=ks[(ks.indexOf(LS.get('ytkey')||'')+1)%ks.length];
+  LS.set('ytkey',nk);try{toast('โควตาคีย์นี้หมด สลับไปคีย์สำรองแล้ว')}catch(e){}
+  u=u.replace(/([?&]key=)[^&]*/,'$1'+encodeURIComponent(nk));
+  r=await _fetch(u,o);
+ }
+ return r};
 let cfg=Object.assign({},DEF);try{Object.assign(cfg,JSON.parse(LS.get('ytcfg')||'{}'))}catch(e){}
 let errN=0,items=[],cur=-1,player=null,ready=false,wake=null,sleepT=null,shuffle=false,rep=0,drag=false,activeTab=1,lastTab=1;
 try{items=JSON.parse(LS.get('ytq')||'[]')}catch(e){}
@@ -339,8 +355,9 @@ async function loadInitialMusic(){
  nextTok='';
  ul.innerHTML='<div class="empty">กำลังโหลดหน้าเพลง YouTube...</div>';
  try{
-  const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&regionCode=TH&maxResults='+cfg.n+'&q='+encodeURIComponent(lastQ)+'&key='+encodeURIComponent(key));
-  const j=await r.json();
+  let j=null;try{const c=JSON.parse(LS.get('ytfeed')||'null');if(c&&Date.now()-c.t<1800000)j=c.j}catch(e){}
+   if(!j){const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&videoEmbeddable=true&regionCode=TH&maxResults='+cfg.n+'&q='+encodeURIComponent(lastQ)+'&key='+encodeURIComponent(key));
+   j=await r.json();if(!j.error&&j.items)LS.set('ytfeed',JSON.stringify({t:Date.now(),j}))}
   if(j.error){ul.innerHTML='<div class="empty">โหลดหน้าแรก YouTube ไม่ได้: '+esc(j.error.message||'คีย์ใช้ไม่ได้/โควต้าหมด')+'<br><br><button id="retry_feed">🔄 ลองใหม่</button> <button id="key_fix">🔑 เปลี่ยนคีย์</button></div>';
    $('retry_feed').onclick=()=>loadInitialMusic();$('key_fix').onclick=()=>$('key').click();return}
   ul.innerHTML='';
@@ -371,7 +388,7 @@ async function go(more){
   const j=await r.json();
   if(j.error){if(!more)ul.innerHTML='';
     const rs=(j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason)||'';
-    if(rs==='quotaExceeded')toast('โควตา API วันนี้หมดแล้ว ลองใหม่พรุ่งนี้');
+    if(rs==='quotaExceeded')toast('โควตา API วันนี้หมด (รีเซ็ตราวบ่าย 2-3 โมงเวลาไทย) หรือเพิ่มคีย์สำรองที่ปุ่ม 🔑 คีย์');
     else if(rs==='keyInvalid'){LS.del('ytkey');toast('คีย์ไม่ถูกต้อง กดค้นหาเพื่อใส่ใหม่')}
     else if(rs==='ipRefererBlocked'||rs==='forbidden')toast('คีย์ถูกจำกัดโดเมน ตรวจที่ Credentials ให้ตรงกับเว็บนี้');
     else toast('ค้นหาไม่ได้: '+j.error.message.slice(0,60));
@@ -732,14 +749,9 @@ async function fetchLyrics(silentTab=false){
    const r=await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet&id='+it.id+'&key='+encodeURIComponent(key));
    const j=await r.json();
    const desc=(j.items&&j.items[0]&&j.items[0].snippet&&j.items[0].snippet.description)||'';
-   const lines=desc.split(/
-?
-/).map(s=>s.trim()).filter(Boolean);
-   const lyricLines=desc.split(/
-?
-/).filter(l=>!/https?:\/\/|facebook|instagram|tiktok|twitter|youtube\.com|line\s*:|ติดต่องาน|subscribe/i.test(l));
-   const joined=lyricLines.join('
-').trim();
+   const lines=desc.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+   const lyricLines=desc.split(/\r?\n/).filter(l=>!/https?:\/\/|facebook|instagram|tiktok|twitter|youtube\.com|line\s*:|ติดต่องาน|subscribe/i.test(l));
+   const joined=lyricLines.join('\n').trim();
    if(lines.length>=8&&joined.length>=120){
     lyricCandidates.push({
      trackName:clean,
@@ -758,9 +770,7 @@ async function fetchLyrics(silentTab=false){
   lyricCandidates.sort((a,b)=>b._score-a._score);
   applyLyricCandidate(0,clean,vidDur);
  }else{
-  const msg='ไม่พบเนื้อเพลงอัตโนมัติสำหรับเพลงนี้
-
-กดปุ่ม "🌐 ค้นหาเพิ่ม" เพื่อค้นหาเนื้อเพลงใน Google ได้ครับ';
+  const msg='ไม่พบเนื้อเพลงอัตโนมัติสำหรับเพลงนี้\n\nกดปุ่ม "🌐 ค้นหาเพิ่ม" เพื่อค้นหาเนื้อเพลงใน Google ได้ครับ';
   $('lyr_text').textContent=msg;
   $('lyr_src').textContent='';
   renderFsLyrics('📝 '+clean,msg,'');
@@ -865,7 +875,7 @@ function tab(n){
 }
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3);
 $('go').onclick=()=>go(false);$('url').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
-$('key').onclick=()=>{const k=prompt('ใส่ YouTube Data API key ใหม่ (เว้นว่างเพื่อลบ)');if(k===null)return;k.trim()?LS.set('ytkey',k.trim()):LS.del('ytkey');toast('บันทึกแล้ว');if(!$('res').children.length)loadInitialMusic()};
+$('key').onclick=()=>{const k=prompt('ใส่ YouTube Data API key (ใส่ได้หลายคีย์ คั่นด้วยลูกน้ำ , คีย์แรกใช้ก่อน หมดโควตาแล้วสลับเอง · เว้นว่างเพื่อลบทั้งหมด)');if(k===null)return;const arr=k.split(/[\s,]+/).filter(Boolean);if(arr.length){LS.set('ytkeys',JSON.stringify(arr));LS.set('ytkey',arr[0])}else{LS.del('ytkeys');LS.del('ytkey')}LS.del('ytfeed');toast(arr.length>1?'บันทึก '+arr.length+' คีย์แล้ว':'บันทึกแล้ว');if(!$('res').children.length)loadInitialMusic()};
 $('clr').onclick=()=>{if(confirm('ล้างรายการทั้งหมด?')){items=[];cur=-1;save();render();if(ready)player.stopVideo()}};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'}));a.download='playlist.json';a.click();toast('บันทึกไฟล์สำรองแล้ว')};
 $('imp').onclick=()=>$('file').click();
