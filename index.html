@@ -46,7 +46,11 @@ ul{list-style:none;padding:0}
 li{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:8px;margin-bottom:8px;font-size:calc(var(--fs) - 1px);line-height:1.35}
 li.now{outline:2px solid var(--ac)}
 li img{width:var(--tw);height:calc(var(--tw)*.5625);object-fit:cover;border-radius:10px;flex:none}
-li .t{flex:1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+li .m{flex:1;min-width:0}
+li .d{font-size:calc(var(--fs) - 4px);color:var(--sub);margin-top:2px}
+.np{color:var(--ac);font-weight:500;margin-right:8px}
+li.now{background:var(--card2)}
+li .t{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 li button{padding:0;width:46px;font-size:20px;background:var(--card2)}
 .hide{display:none}
 :root.light{--bg:#f3f3f6;--card:#fff;--card2:#e8e8ef;--tx:#16161c;--sub:#6b6b78}
@@ -134,11 +138,13 @@ cur=+LS.get('ytcur');if(!(cur>=0&&cur<items.length))cur=-1;
 rep=+LS.get('ytrep')||0;shuffle=LS.get('ytshuf')==='1';
 const save=()=>{LS.set('ytq',JSON.stringify(items));LS.set('ytcur',cur)};
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
-const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+c:m+':'+c};
+let playing=false;
 function esc(t){const e=document.createElement('textarea');e.innerHTML=t;return e.value}
 
 function parse(u){u=u.trim();let m;
- if((m=u.match(/[?&]list=([\w-]+)/))&&!/[?&]v=/.test(u)&&!/youtu\.be\//.test(u))return{type:'list',id:m[1]};
+ // If a URL contains a playlist ID, prefer the playlist even when it also has v=.
+ if((m=u.match(/[?&]list=([\w-]+)/)))return{type:'list',id:m[1]};
  if((m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})/)))return{type:'video',id:m[1]};
  if(/^[\w-]{11}$/.test(u))return{type:'video',id:u};return null}
 async function getTitle(id){try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));return(await r.json()).title||id}catch(e){return id}}
@@ -149,20 +155,33 @@ function render(){
  if(!items.length)ul.innerHTML='<div class="empty">ยังไม่มีเพลงในรายการ</div>';
  items.forEach((it,i)=>{
   const li=document.createElement('li');if(i===cur)li.className='now';
+  if(it.type==='video'){const im=document.createElement('img');im.src='https://i.ytimg.com/vi/'+it.id+'/mqdefault.jpg';im.loading='lazy';im.onclick=()=>playAt(i);li.append(im)}
+  const m=document.createElement('div');m.className='m';
   const t=document.createElement('span');t.className='t';t.textContent=(it.type==='list'?'📃 ':'')+it.title;t.onclick=()=>playAt(i);
+  const d=document.createElement('div');d.className='d';
+  d.innerHTML=(i===cur?'<span class="np">'+(playing?'▶ กำลังเล่น':'⏸ หยุดอยู่')+'</span>':'')+(it.dur?'⏱ '+fmt(it.dur):'');
+  m.append(t,d);
   const u=document.createElement('button');u.textContent='↑';u.onclick=()=>mv(i,-1);
-  const d=document.createElement('button');d.textContent='✕';d.onclick=()=>{items.splice(i,1);if(i<cur)cur--;else if(i===cur){cur=-1;if(ready)player.stopVideo()}save();render()};
-  li.append(t,u,d);ul.append(li)});
- $('title').textContent=cur>=0?items[cur].title:'ยังไม่ได้เลือกเพลง';
- $('sub').textContent=cur>=0?'เพลงที่ '+(cur+1)+' จาก '+items.length:'ค้นหาเพลงที่แท็บ "ค้นหา"';
+  const x=document.createElement('button');x.textContent='✕';x.onclick=()=>{items.splice(i,1);if(i<cur)cur--;else if(i===cur){cur=-1;if(ready)player.stopVideo()}save();render()};
+  li.append(m,u,x);ul.append(li)});
  $('shuf').classList.toggle('on',shuffle);
  $('rep').classList.toggle('on',rep>0);$('rep').textContent=rep===2?'🔂':'🔁';
+ upd();markNow();
 }
+function upd(){
+ const it=cur>=0?items[cur]:null;
+ $('title').textContent=it?it.title:'ยังไม่ได้เลือกเพลง';
+ $('sub').textContent=it?(playing?'▶ กำลังเล่น':'⏸ หยุดอยู่')+' · เพลงที่ '+(cur+1)+' จาก '+items.length+(it.dur?' · ความยาว '+fmt(it.dur):''):'ค้นหาเพลงที่แท็บ "ค้นหา"';
+ document.title=it?(playing?'▶ ':'⏸ ')+it.title:'เพลเยอร์ YouTube';
+ try{if('mediaSession' in navigator&&it){navigator.mediaSession.metadata=new MediaMetadata({title:it.title,artist:'YouTube',artwork:it.type==='video'?[{src:'https://i.ytimg.com/vi/'+it.id+'/mqdefault.jpg',sizes:'320x180',type:'image/jpeg'}]:[]});navigator.mediaSession.playbackState=playing?'playing':'paused'}}catch(e){}
+}
+function markNow(){const id=cur>=0&&items[cur]?items[cur].id:null;document.querySelectorAll('#res li[data-id]').forEach(l=>{const on=l.dataset.id===id;l.classList.toggle('now',on);l.querySelector('.np').textContent=on?(playing?'▶ กำลังเล่น':'⏸ หยุดอยู่'):''})}
+async function getDurs(ids,key){const out={};try{const r=await fetch('https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id='+ids.join(',')+'&key='+encodeURIComponent(key));const j=await r.json();(j.items||[]).forEach(v=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(v.contentDetails.duration||'');out[v.id]=m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0})}catch(e){}return out}
 function mv(i,d){const j=i+d;if(j<0||j>=items.length)return;[items[i],items[j]]=[items[j],items[i]];if(cur===i)cur=j;else if(cur===j)cur=i;save();render()}
 function load(it,auto){if(!ready)return;
  if(it.type==='list')auto?player.loadPlaylist({list:it.id,listType:'playlist'}):player.cuePlaylist({list:it.id,listType:'playlist'});
  else auto?player.loadVideoById({videoId:it.id,suggestedQuality:q()}):player.cueVideoById(it.id)}
-function addItem(o){let i=items.findIndex(x=>x.id===o.id);if(i<0){items.push(o);i=items.length-1;save();render();return{i,isNew:true}}return{i,isNew:false}}
+function addItem(o){let i=items.findIndex(x=>x.id===o.id);if(i<0){items.push(o);i=items.length-1;save();render();return{i,isNew:true}}if(!items[i].dur&&o.dur){items[i].dur=o.dur;save();render()}return{i,isNew:false}}
 function playAt(i,auto=true){cur=i;save();render();load(items[i],auto)}
 function next(auto){
  if(!items.length)return;let n;
@@ -177,7 +196,7 @@ document.addEventListener('scroll',()=>sc=true,true);
 async function go(more){
  const v=$('url').value.trim();if(!v&&!more)return;
  const p=!more&&parse(v);
- if(p){$('url').value='';const t=p.type==='video'?await getTitle(p.id):'เพลย์ลิสต์ '+p.id;const r=addItem({...p,title:t});toast(r.isNew?'เพิ่มแล้ว':'มีในรายการแล้ว');if(cur<0)playAt(r.i);return}
+ if(p){$('url').value='';const t=p.type==='video'?await getTitle(p.id):'เพลย์ลิสต์ '+p.id;const k0=LS.get('ytkey'),dm=k0&&p.type==='video'?await getDurs([p.id],k0):{};const r=addItem({...p,title:t,dur:dm[p.id]||0});toast(r.isNew?'เพิ่มแล้ว':'มีในรายการแล้ว');if(cur<0)playAt(r.i);return}
  if(busy)return;
  let key=LS.get('ytkey')||'';
  if(!key){key=(prompt('ค้นหาต้องใช้ YouTube Data API key (ใส่ครั้งเดียว)')||'').trim();if(!key)return;LS.set('ytkey',key)}
@@ -196,16 +215,22 @@ async function go(more){
     return}
   if(!more)ul.innerHTML='';
   if(!j.items.length&&!more){ul.innerHTML='<div class="empty">ไม่พบผลลัพธ์</div>';return}
-  j.items.forEach(x=>{
-   const t=esc(x.snippet.title),id=x.id.videoId,li=document.createElement('li');
-   const im=document.createElement('img');im.src=(x.snippet.thumbnails.medium||x.snippet.thumbnails.default).url;im.loading='lazy';
-   const s=document.createElement('span');s.className='t';s.textContent=t;s.onclick=pl;
-   const a=document.createElement('button');a.textContent='+';
-   const b=document.createElement('button');b.textContent='▶';
-   function pl(){const r=addItem({type:'video',id,title:t});playAt(r.i)}
-   a.onclick=()=>{const r=addItem({type:'video',id,title:t});a.textContent='✓';toast(r.isNew?'เพิ่มแล้ว':'มีในรายการแล้ว');if(cur<0)playAt(r.i)};
-   b.onclick=pl;
-   li.append(im,s,a,b);ul.append(li)});
+  const fresh=[];
+   j.items.forEach(x=>{
+    const t=esc(x.snippet.title),id=x.id.videoId,li=document.createElement('li'),o={dur:0};li.dataset.id=id;
+    const im=document.createElement('img');im.src=(x.snippet.thumbnails.medium||x.snippet.thumbnails.default).url;im.loading='lazy';im.onclick=()=>pl();
+    const m=document.createElement('div');m.className='m';
+    const s=document.createElement('span');s.className='t';s.textContent=t;s.onclick=()=>pl();
+    const d=document.createElement('div');d.className='d';d.innerHTML='<span class="np"></span><span class="dd"></span>';
+    m.append(s,d);
+    const a=document.createElement('button');a.textContent='+';
+    const b=document.createElement('button');b.textContent='▶';
+    function pl(){const r=addItem({type:'video',id,title:t,dur:o.dur});playAt(r.i)}
+    a.onclick=()=>{const r=addItem({type:'video',id,title:t,dur:o.dur});a.textContent='✓';toast(r.isNew?'เพิ่มแล้ว':'มีในรายการแล้ว');if(cur<0)playAt(r.i)};
+    b.onclick=pl;
+    li.append(im,m,a,b);ul.append(li);fresh.push({id,o,dd:d.querySelector('.dd')})});
+   markNow();
+   getDurs(fresh.map(f=>f.id),key).then(dm=>fresh.forEach(f=>{const v=dm[f.id];if(v!=null){f.o.dur=v;f.dd.textContent=v?'⏱ '+fmt(v):'🔴 สด'}}));
   nextTok=j.nextPageToken||'';$('more').classList.toggle('hide',!nextTok)
  }catch(e){if(!more)ul.innerHTML='';toast('เชื่อมต่อไม่ได้')}
  finally{busy=false}
@@ -219,14 +244,15 @@ function onYouTubeIframeAPIReady(){
  player=new YT.Player('yt',{playerVars:{playsinline:1,rel:0},events:{
   onReady(){ready=true;player.setVolume(+$('vol').value);if(cur>=0)playAt(cur,false)},
   onStateChange(e){
-   const pl=e.data===1;$('play').textContent=pl?'⏸':'▶';
+   const pl=e.data===1;$('play').textContent=pl?'⏸':'▶';if(playing!==pl){playing=pl;upd();markNow();render()}
    if(pl){errN=0;lock();try{player.setPlaybackQuality(q());player.setPlaybackRate(+$('spd').value)}catch(x){}}
-   if(e.data===0){if(rep===2&&items[cur]&&items[cur].type==='video'){player.seekTo(0);player.playVideo()}else if(items[cur]&&items[cur].type==='video')next(true)}},
+   if(e.data===0){const it=items[cur];if(it&&it.type==='list'){if(rep===2)load(it,true);else next(true)}else if(it&&it.type==='video'){if(rep===2){player.seekTo(0);player.playVideo()}else next(true)}}},
   onError(e){errN++;if(cfg.skip&&errN<Math.max(items.length,2)){toast('เล่นเพลงนี้ไม่ได้ ข้ามให้แล้ว');setTimeout(()=>next(true),1200)}else if(cfg.skip){toast('เล่นไม่ได้ติดกันหลายเพลง หยุดข้ามอัตโนมัติ')}else toast('เล่นเพลงนี้ไม่ได้ (เจ้าของปิดการฝัง)')}
  }})}
 async function lock(){try{if(cfg.wake&&'wakeLock'in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.onrelease=()=>wake=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ready&&player.getPlayerState()===1)lock()});
-setInterval(()=>{if(!ready||drag)return;try{const d=player.getDuration(),c=player.getCurrentTime();if(d){$('bar').max=Math.floor(d);$('bar').value=Math.floor(c);$('cur').textContent=fmt(c);$('dur').textContent=fmt(d)}}catch(e){}},500);
+setInterval(()=>{if(!ready||drag)return;try{const d=player.getDuration(),c=player.getCurrentTime();if(d&&cur>=0&&items[cur]&&items[cur].type==='video'&&!items[cur].dur&&player.getVideoData().video_id===items[cur].id){items[cur].dur=Math.round(d);save();render()}
+ if(d){$('bar').max=Math.floor(d);$('bar').value=Math.floor(c);$('cur').textContent=fmt(c);$('dur').textContent=fmt(d)}}catch(e){}},500);
 $('bar').addEventListener('input',()=>{drag=true;$('cur').textContent=fmt($('bar').value)});
 $('bar').addEventListener('change',()=>{if(ready)player.seekTo(+$('bar').value,true);drag=false});
 $('vol').oninput=()=>{if(ready)player.setVolume(+$('vol').value)};
@@ -256,7 +282,8 @@ $('key').onclick=()=>{const k=prompt('ใส่ YouTube Data API key ใหม�
 $('clr').onclick=()=>{if(confirm('ล้างรายการทั้งหมด?')){items=[];cur=-1;save();render();if(ready)player.stopVideo()}};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'}));a.download='playlist.json';a.click();toast('บันทึกไฟล์สำรองแล้ว')};
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j))throw 0;items=items.concat(j.filter(x=>x&&x.id&&x.title));save();render();toast('นำเข้า '+j.length+' รายการ')}catch(x){toast('ไฟล์ไม่ถูกต้อง')}e.target.value=''};
+$('file').onchange=async e=>{try{const file=e.target.files&&e.target.files[0];if(!file)return;if(file.size>2*1024*1024)throw Error('large');const j=JSON.parse(await file.text());if(!Array.isArray(j)||j.length>500)throw Error('format');const seen=new Set(items.map(x=>x.type+':'+x.id));const valid=[];for(const x of j){if(!x||!['video','list'].includes(x.type)||typeof x.id!=='string'||!(x.type==='video'?/^[\w-]{11}$/.test(x.id):/^[\w-]{10,100}$/.test(x.id))||typeof x.title!=='string'||!x.title.trim()||x.title.length>300)continue;const dur=Number(x.dur);const item={type:x.type,id:x.id,title:x.title.trim(),dur:Number.isFinite(dur)&&dur>=0?Math.min(dur,864000):0};const k=item.type+':'+item.id;if(!seen.has(k)){seen.add(k);valid.push(item)}}items=items.concat(valid);save();render();toast('นำเข้า '+valid.length+' รายการ')}catch(x){toast('ไฟล์ไม่ถูกต้อง หรือไฟล์ใหญ่เกิน 2 MB')}e.target.value=''};
+try{const M=navigator.mediaSession;M.setActionHandler('play',()=>ready&&player.playVideo());M.setActionHandler('pause',()=>ready&&player.pauseVideo());M.setActionHandler('nexttrack',()=>next(false));M.setActionHandler('previoustrack',prev)}catch(e){}
 let kar=LS.get('ytkar')==='1';
 function karUI(){$('kar').classList.toggle('on',kar);$('karh').textContent=kar?'ค้นหาเวอร์ชันคาราโอเกะให้อัตโนมัติ':'';$('url').placeholder=kar?'ชื่อเพลงที่อยากร้อง':'ชื่อเพลง หรือวางลิงก์ YouTube'}
 $('kar').onclick=()=>{kar=!kar;LS.set('ytkar',kar?'1':'0');karUI()};karUI();
