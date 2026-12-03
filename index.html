@@ -3,193 +3,203 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#121212">
-<title>เพลย์ลิสต์ YouTube</title>
+<meta name="theme-color" content="#0f0f14">
+<title>เพลเยอร์ YouTube</title>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#121212;--card:#1e1e1e;--tx:#f2f2f2;--sub:#9a9a9a;--ac:#ff4d4d}
-@media(prefers-color-scheme:light){:root{--bg:#f5f5f5;--card:#fff;--tx:#1a1a1a;--sub:#666}}
-*{box-sizing:border-box;margin:0}
-body{font-family:Kanit,sans-serif;background:var(--bg);color:var(--tx);padding:10px;min-height:100vh}
-.wrap{max-width:560px;margin:auto}
-h1{font-size:18px;font-weight:500;margin:4px 0 10px}
-.player{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
-.player iframe,.player div{width:100%;height:100%}
-.now{margin:8px 2px;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ctrl{display:flex;gap:8px;justify-content:center;margin:6px 0}
-button{font-family:inherit;border:0;border-radius:10px;background:var(--card);color:var(--tx);padding:10px 14px;font-size:15px}
-button.main{background:var(--ac);color:#fff;min-width:80px}
-.add{display:flex;gap:6px;margin:10px 0}
-input{flex:1;min-width:0;font-family:inherit;font-size:14px;padding:10px;border-radius:10px;border:1px solid #444;background:var(--card);color:var(--tx)}
+:root{--bg:#0f0f14;--card:#1a1a22;--card2:#252530;--tx:#f4f4f7;--sub:#8d8d9b;--ac:#ff5a5f;--ac2:#ff8a5c}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Kanit,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;padding:10px 10px 24px}
+.wrap{max-width:520px;margin:auto}
+button{font-family:inherit;color:var(--tx);border:0;background:var(--card2);border-radius:14px;font-size:15px;padding:10px 14px}
+button:active{transform:scale(.96)}
+button.on{background:var(--ac);color:#fff}
+.card{background:var(--card);border-radius:20px;padding:12px;margin-bottom:10px}
+.video{width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
+.video iframe,.video div{width:100%;height:100%}
+body.mini .video{display:none}
+.title{font-size:16px;font-weight:500;margin:10px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:12px;color:var(--sub);margin:0 2px}
+.seek{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);margin:10px 0 4px}
+input[type=range]{flex:1;accent-color:var(--ac);height:28px;background:none}
+.main{display:flex;justify-content:space-between;align-items:center;margin:6px 0}
+.main button{width:52px;height:52px;padding:0;border-radius:50%;font-size:20px;background:none}
+.main #play{width:68px;height:68px;font-size:26px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.row button,.row select{font-size:13px;padding:8px 11px}
+select{font-family:inherit;color:var(--tx);background:var(--card2);border:0;border-radius:14px}
+.vol{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;background:var(--card)}
+.tabs button.on{background:var(--ac)}
+.sbox{display:flex;gap:6px;margin-bottom:8px}
+input[type=text]{flex:1;min-width:0;font-family:inherit;font-size:15px;padding:12px;border-radius:14px;border:0;background:var(--card2);color:var(--tx);outline:none}
 ul{list-style:none;padding:0}
-li{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:14px}
-li.on{outline:2px solid var(--ac)}
-li span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-li button{padding:4px 10px;font-size:13px}
-.tip{font-size:12px;color:var(--sub);margin-top:10px;line-height:1.6}
-body.mini .player{display:none}
-body.mini h1,body.mini .tip{display:none}
-.row{display:flex;gap:6px;align-items:center;justify-content:space-between}
-select{font-family:inherit;font-size:14px;padding:9px;border-radius:10px;border:0;background:var(--card);color:var(--tx)}
-.res{margin:8px 0}
-.res li img{width:64px;height:36px;object-fit:cover;border-radius:6px}
-.res li{padding:6px 8px}
-.ctrl2{display:flex;gap:8px;justify-content:center;align-items:center;margin:6px 0;font-size:13px;color:var(--sub)}
+li{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:14px;padding:6px 8px;margin-bottom:6px;font-size:14px}
+li.now{outline:2px solid var(--ac)}
+li img{width:64px;height:36px;object-fit:cover;border-radius:8px}
+li .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+li button{padding:6px 11px;font-size:14px;background:var(--card)}
+.hide{display:none}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:20px;font-size:13px;opacity:0;transition:.3s;pointer-events:none}
+.toast.show{opacity:1}
+.empty{color:var(--sub);text-align:center;font-size:13px;padding:14px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>🎵 เพลย์ลิสต์ YouTube</h1>
-  <div class="player"><div id="yt"></div></div>
-  <div class="now" id="now">ยังไม่ได้เลือกเพลง</div>
-  <div class="ctrl">
-    <button id="prev">⏮</button>
-    <button id="back">⏪10</button>
-    <button id="play" class="main">▶ เล่น</button>
-    <button id="fwd">10⏩</button>
-    <button id="next">⏭</button>
+ <div class="card">
+  <div class="video"><div id="yt"></div></div>
+  <div class="title" id="title">ยังไม่ได้เลือกเพลง</div>
+  <div class="sub" id="sub">ค้นหาเพลงที่แท็บ "ค้นหา"</div>
+  <div class="seek"><span id="cur">0:00</span><input type="range" id="bar" min="0" max="100" value="0" step="1"><span id="dur">0:00</span></div>
+  <div class="main">
+   <button id="shuf">🔀</button><button id="prev">⏮</button>
+   <button id="play">▶</button>
+   <button id="next">⏭</button><button id="rep">🔁</button>
   </div>
-  <div class="ctrl2">
-    <span>ความคมชัด</span>
-    <select id="q">
-      <option value="default">อัตโนมัติ</option>
-      <option value="hd1080">1080p</option>
-      <option value="hd720">720p</option>
-      <option value="large">480p</option>
-      <option value="medium">360p</option>
-      <option value="small">240p</option>
-    </select>
-    <button id="mode" style="padding:9px 12px">ย่อ</button>
+  <div class="vol">🔊<input type="range" id="vol" min="0" max="100" value="100"></div>
+  <div class="row">
+   <button id="back">⏪ 10</button><button id="fwd">10 ⏩</button>
+   <select id="q"><option value="default">คุณภาพ: อัตโนมัติ</option><option value="hd1080">1080p</option><option value="hd720">720p</option><option value="large">480p</option><option value="medium">360p</option><option value="small">240p</option></select>
+   <select id="spd"><option value="1">1x</option><option value="0.75">0.75x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
+   <button id="sleep">⏲ ปิดเพลง</button>
+   <button id="mode">🗕 ย่อ</button>
   </div>
-  <div class="add">
-    <input id="url" placeholder="ค้นหาชื่อเพลง หรือวางลิงก์ YouTube">
-    <button id="addBtn">ค้นหา</button>
-  </div>
-  <ul id="res" class="res"></ul>
+ </div>
+
+ <div class="tabs"><button id="t1" class="on">🔍 ค้นหา</button><button id="t2">🎶 รายการ <span id="cnt"></span></button></div>
+
+ <div id="p1">
+  <div class="sbox"><input type="text" id="url" placeholder="ชื่อเพลง หรือวางลิงก์ YouTube"><button id="go" class="on">ค้นหา</button></div>
+  <ul id="res"></ul>
+ </div>
+ <div id="p2" class="hide">
   <ul id="list"></ul>
-  <div class="row"><label style="font-size:13px"><input type="checkbox" id="loop" style="flex:none"> วนซ้ำทั้งหมด</label><span><button id="keyBtn" style="font-size:13px">API key</button> <button id="clear" style="font-size:13px">ล้างรายการ</button></span></div>
-  <p class="tip">💡 บน Samsung: เปิดหน้านี้ใน Chrome แล้วกดปุ่ม Recent (สามขีด) → แตะไอคอนแอป → "เปิดในมุมมองป๊อปอัป" จะได้หน้าต่างลอยทับแอปอื่นได้ กดปุ่ม "ย่อ" เพื่อซ่อนวิดีโอให้หน้าต่างเล็กลงอีก<br>หน้าจอจะไม่ดับขณะเล่น แต่ถ้าล็อกจอ เสียงอาจหยุด (ข้อจำกัดของ YouTube สำหรับผู้ไม่ใช้ Premium)</p>
+  <div class="row">
+   <button id="exp">💾 สำรอง</button><button id="imp">📂 นำเข้า</button>
+   <button id="key">🔑 API key</button><button id="clr">🗑 ล้างรายการ</button>
+  </div>
+  <input type="file" id="file" accept=".json" class="hide">
+ </div>
 </div>
+<div class="toast" id="toast"></div>
 
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 const $=id=>document.getElementById(id);
-let items=[],cur=-1,player=null,ready=false,wake=null;
-try{items=JSON.parse(localStorage.getItem('ytq')||'[]');cur=+localStorage.getItem('ytcur')||-1}catch(e){}
-if(cur>=items.length)cur=-1;
-try{$('loop').checked=localStorage.getItem('ytloop')==='1'}catch(e){}
-
-function save(){try{localStorage.setItem('ytq',JSON.stringify(items));localStorage.setItem('ytcur',cur)}catch(e){}}
-function parse(u){
-  u=u.trim();let m;
-  if((m=u.match(/[?&]list=([\w-]+)/)) && !/[?&]v=/.test(u)&&!/youtu\.be\//.test(u))return{type:'list',id:m[1]};
-  if((m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})/)))return{type:'video',id:m[1]};
-  if(/^[\w-]{11}$/.test(u))return{type:'video',id:u};
-  return null;
-}
-async function title(id){
-  try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));
-  return (await r.json()).title||id}catch(e){return id}
-}
-function render(){
-  const ul=$('list');ul.innerHTML='';
-  if(!items.length)ul.innerHTML='<li><span style="color:var(--sub)">ยังไม่มีเพลง วางลิงก์ด้านบนได้เลย</span></li>';
-  items.forEach((it,i)=>{
-    const li=document.createElement('li');if(i===cur)li.className='on';
-    const s=document.createElement('span');s.textContent=(it.type==='list'?'📃 ':'')+it.title;
-    s.onclick=()=>playAt(i);
-    const d=document.createElement('button');d.textContent='ลบ';
-    d.onclick=()=>{items.splice(i,1);if(i<cur)cur--;else if(i===cur)cur=-1;save();render()};
-    li.append(s,d);ul.append(li);
-  });
-  $('now').textContent=cur>=0?items[cur].title:'ยังไม่ได้เลือกเพลง';
-}
-async function add(){
-  const p=parse($('url').value);
-  if(!p){search($('url').value.trim());return}
-  $('url').value='';
-  const t=p.type==='video'?await title(p.id):'เพลย์ลิสต์ '+p.id;
-  items.push({...p,title:t});save();render();
-  if(cur<0&&ready)playAt(items.length-1);
-}
-function load(it,auto){
-  if(!ready)return;
-  if(it.type==='list'){auto?player.loadPlaylist({list:it.id,listType:'playlist'}):player.cuePlaylist({list:it.id,listType:'playlist'})}
-  else{auto?player.loadVideoById(it.id):player.cueVideoById(it.id)}
-}
-function playAt(i,auto=true){cur=i;save();render();load(items[i],auto)}
-function next(){
-  if(!items.length)return;
-  let n=cur+1;
-  if(n>=items.length){if($('loop').checked)n=0;else return}
-  playAt(n);
-}
-function prev(){if(items.length)playAt(cur>0?cur-1:items.length-1)}
-
-function onYouTubeIframeAPIReady(){
-  player=new YT.Player('yt',{playerVars:{playsinline:1,rel:0},events:{
-    onReady(){ready=true;if(cur>=0)playAt(cur,false)},
-    onStateChange(e){
-      const playing=e.data===YT.PlayerState.PLAYING;
-      $('play').textContent=playing?'⏸ หยุด':'▶ เล่น';
-      if(playing){lock();applyQ()}
-      if(e.data===YT.PlayerState.ENDED&&items[cur]&&items[cur].type==='video')next();
-      if(e.data===YT.PlayerState.PLAYING&&player.getVideoData){const t=player.getVideoData().title;if(t&&cur>=0&&items[cur].type==='video'&&items[cur].title!==t){}}
-    }}});
-}
-async function lock(){try{if('wakeLock'in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.onrelease=()=>wake=null}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&player&&ready&&player.getPlayerState()===1)lock()});
-
-$('play').onclick=()=>{
-  if(!ready)return;
-  if(cur<0&&items.length){playAt(0);return}
-  player.getPlayerState()===1?player.pauseVideo():player.playVideo();
-};
-$('next').onclick=next;$('prev').onclick=prev;
-$('addBtn').onclick=add;
-$('url').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
-$('loop').onchange=()=>{try{localStorage.setItem('ytloop',$('loop').checked?'1':'0')}catch(e){}};
-$('clear').onclick=()=>{if(confirm('ล้างรายการทั้งหมด?')){items=[];cur=-1;save();render();if(ready)player.stopVideo()}};
-$('mode').onclick=()=>{const m=document.body.classList.toggle('mini');$('mode').textContent=m?'ขยาย':'ย่อ'};
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+let items=[],cur=-1,player=null,ready=false,wake=null,sleepT=null,shuffle=false,rep=0,drag=false;
+try{items=JSON.parse(LS.get('ytq')||'[]')}catch(e){}
+cur=+LS.get('ytcur');if(!(cur>=0&&cur<items.length))cur=-1;
+rep=+LS.get('ytrep')||0;shuffle=LS.get('ytshuf')==='1';
+const save=()=>{LS.set('ytq',JSON.stringify(items));LS.set('ytcur',cur)};
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function esc(t){const e=document.createElement('textarea');e.innerHTML=t;return e.value}
-async function search(q){
-  if(!q)return;
-  let key='';try{key=localStorage.getItem('ytkey')||''}catch(e){}
-  if(!key){key=(prompt('ค้นหาต้องใช้ YouTube Data API key (ใส่ครั้งเดียว)\nสร้างฟรีที่ console.cloud.google.com แล้วเปิด YouTube Data API v3')||'').trim();
-    if(!key)return;try{localStorage.setItem('ytkey',key)}catch(e){}}
-  const ul=$('res');ul.innerHTML='<li><span>กำลังค้นหา...</span></li>';
-  try{
-    const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(key));
-    const j=await r.json();
-    if(j.error){ul.innerHTML='';alert('ค้นหาไม่ได้: '+j.error.message);if(j.error.code===400||j.error.code===403)try{localStorage.removeItem('ytkey')}catch(e){}return}
-    ul.innerHTML='';
-    if(!j.items.length){ul.innerHTML='<li><span>ไม่พบผลลัพธ์</span></li>';return}
-    j.items.forEach(v=>{
-      const t=esc(v.snippet.title),id=v.id.videoId;
-      const li=document.createElement('li');
-      const im=document.createElement('img');im.src=v.snippet.thumbnails.default.url;
-      const s=document.createElement('span');s.textContent=t;
-      const a=document.createElement('button');a.textContent='+';
-      const pl=document.createElement('button');pl.textContent='▶';
-      a.onclick=()=>{items.push({type:'video',id,title:t});save();render();a.textContent='✓'};
-      pl.onclick=()=>{items.push({type:'video',id,title:t});save();playAt(items.length-1)};
-      li.append(im,s,a,pl);ul.append(li);
-    });
-  }catch(e){ul.innerHTML='';alert('เชื่อมต่อไม่ได้')}
+
+function parse(u){u=u.trim();let m;
+ if((m=u.match(/[?&]list=([\w-]+)/))&&!/[?&]v=/.test(u)&&!/youtu\.be\//.test(u))return{type:'list',id:m[1]};
+ if((m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})/)))return{type:'video',id:m[1]};
+ if(/^[\w-]{11}$/.test(u))return{type:'video',id:u};return null}
+async function getTitle(id){try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));return(await r.json()).title||id}catch(e){return id}}
+
+/* ---------- list ---------- */
+function render(){
+ const ul=$('list');ul.innerHTML='';$('cnt').textContent=items.length?'('+items.length+')':'';
+ if(!items.length)ul.innerHTML='<div class="empty">ยังไม่มีเพลงในรายการ</div>';
+ items.forEach((it,i)=>{
+  const li=document.createElement('li');if(i===cur)li.className='now';
+  const t=document.createElement('span');t.className='t';t.textContent=(it.type==='list'?'📃 ':'')+it.title;t.onclick=()=>playAt(i);
+  const u=document.createElement('button');u.textContent='↑';u.onclick=()=>mv(i,-1);
+  const d=document.createElement('button');d.textContent='✕';d.onclick=()=>{items.splice(i,1);if(i<cur)cur--;else if(i===cur)cur=-1;save();render()};
+  li.append(t,u,d);ul.append(li)});
+ $('title').textContent=cur>=0?items[cur].title:'ยังไม่ได้เลือกเพลง';
+ $('sub').textContent=cur>=0?'เพลงที่ '+(cur+1)+' จาก '+items.length:'ค้นหาเพลงที่แท็บ "ค้นหา"';
+ $('shuf').classList.toggle('on',shuffle);
+ $('rep').classList.toggle('on',rep>0);$('rep').textContent=rep===2?'🔂':'🔁';
 }
-function applyQ(){
-  try{const v=$('q').value;if(v!=='default'&&player.setPlaybackQuality)player.setPlaybackQuality(v)}catch(e){}
+function mv(i,d){const j=i+d;if(j<0||j>=items.length)return;[items[i],items[j]]=[items[j],items[i]];if(cur===i)cur=j;else if(cur===j)cur=i;save();render()}
+function load(it,auto){if(!ready)return;
+ if(it.type==='list')auto?player.loadPlaylist({list:it.id,listType:'playlist'}):player.cuePlaylist({list:it.id,listType:'playlist'});
+ else auto?player.loadVideoById({videoId:it.id,suggestedQuality:q()}):player.cueVideoById(it.id)}
+function playAt(i,auto=true){cur=i;save();render();load(items[i],auto)}
+function next(auto){
+ if(!items.length)return;let n;
+ if(shuffle&&items.length>1){do{n=Math.floor(Math.random()*items.length)}while(n===cur)}
+ else{n=cur+1;if(n>=items.length){if(rep>0||!auto)n=0;else return}}
+ playAt(n)}
+function prev(){if(!items.length)return;if(ready&&player.getCurrentTime()>5){player.seekTo(0);return}playAt(cur>0?cur-1:items.length-1)}
+
+/* ---------- search ---------- */
+async function go(){
+ const v=$('url').value.trim();if(!v)return;
+ const p=parse(v);
+ if(p){$('url').value='';const t=p.type==='video'?await getTitle(p.id):'เพลย์ลิสต์ '+p.id;items.push({...p,title:t});save();render();toast('เพิ่มแล้ว');if(cur<0)playAt(items.length-1);return}
+ let key=LS.get('ytkey')||'';
+ if(!key){key=(prompt('ค้นหาต้องใช้ YouTube Data API key (ใส่ครั้งเดียว)')||'').trim();if(!key)return;LS.set('ytkey',key)}
+ const ul=$('res');ul.innerHTML='<div class="empty">กำลังค้นหา...</div>';
+ try{
+  const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=15&q='+encodeURIComponent(v)+'&key='+encodeURIComponent(key));
+  const j=await r.json();
+  if(j.error){ul.innerHTML='';toast('ค้นหาไม่ได้: '+j.error.message.slice(0,60));if(j.error.code===400||j.error.code===403)LS.del('ytkey');return}
+  ul.innerHTML='';if(!j.items.length){ul.innerHTML='<div class="empty">ไม่พบผลลัพธ์</div>';return}
+  j.items.forEach(x=>{
+   const t=esc(x.snippet.title),id=x.id.videoId,li=document.createElement('li');
+   const im=document.createElement('img');im.src=x.snippet.thumbnails.default.url;
+   const s=document.createElement('span');s.className='t';s.textContent=t;
+   const a=document.createElement('button');a.textContent='+';
+   const p=document.createElement('button');p.textContent='▶';
+   a.onclick=()=>{items.push({type:'video',id,title:t});save();render();a.textContent='✓';if(cur<0)playAt(items.length-1)};
+   p.onclick=()=>{items.push({type:'video',id,title:t});save();playAt(items.length-1)};
+   li.append(im,s,a,p);ul.append(li)})
+ }catch(e){ul.innerHTML='';toast('เชื่อมต่อไม่ได้')}
 }
-try{$('q').value=localStorage.getItem('ytqual')||'default'}catch(e){}
-$('q').onchange=()=>{try{localStorage.setItem('ytqual',$('q').value)}catch(e){}
-  if(ready){const t=player.getCurrentTime(),st=player.getPlayerState();
-    applyQ();
-    if(st===1&&$('q').value!=='default'){const id=player.getVideoData().video_id;
-      player.loadVideoById({videoId:id,startSeconds:t,suggestedQuality:$('q').value})}}};
-$('back').onclick=()=>{if(ready)player.seekTo(Math.max(0,player.getCurrentTime()-10),true)};
-$('fwd').onclick=()=>{if(ready)player.seekTo(player.getCurrentTime()+10,true)};
-$('keyBtn').onclick=()=>{const k=prompt('ใส่ YouTube Data API key ใหม่ (เว้นว่างเพื่อลบ)');
-  if(k===null)return;try{k.trim()?localStorage.setItem('ytkey',k.trim()):localStorage.removeItem('ytkey')}catch(e){}};
+
+/* ---------- player ---------- */
+const q=()=>$('q').value==='default'?'default':$('q').value;
+function onYouTubeIframeAPIReady(){
+ player=new YT.Player('yt',{playerVars:{playsinline:1,rel:0},events:{
+  onReady(){ready=true;player.setVolume(+$('vol').value);if(cur>=0)playAt(cur,false)},
+  onStateChange(e){
+   const pl=e.data===1;$('play').textContent=pl?'⏸':'▶';
+   if(pl){lock();try{player.setPlaybackQuality(q());player.setPlaybackRate(+$('spd').value)}catch(x){}}
+   if(e.data===0){if(rep===2&&items[cur]&&items[cur].type==='video'){player.seekTo(0);player.playVideo()}else if(items[cur]&&items[cur].type==='video')next(true)}},
+  onError(e){toast('เล่นเพลงนี้ไม่ได้ ข้ามให้แล้ว');setTimeout(()=>next(true),1200)}
+ }})}
+async function lock(){try{if('wakeLock'in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.onrelease=()=>wake=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ready&&player.getPlayerState()===1)lock()});
+setInterval(()=>{if(!ready||drag)return;try{const d=player.getDuration(),c=player.getCurrentTime();if(d){$('bar').max=Math.floor(d);$('bar').value=Math.floor(c);$('cur').textContent=fmt(c);$('dur').textContent=fmt(d)}}catch(e){}},500);
+$('bar').addEventListener('input',()=>{drag=true;$('cur').textContent=fmt($('bar').value)});
+$('bar').addEventListener('change',()=>{if(ready)player.seekTo(+$('bar').value,true);drag=false});
+$('vol').oninput=()=>{if(ready)player.setVolume(+$('vol').value)};
+
+$('play').onclick=()=>{if(!ready)return;if(cur<0&&items.length){playAt(0);return}player.getPlayerState()===1?player.pauseVideo():player.playVideo()};
+$('next').onclick=()=>next(false);$('prev').onclick=prev;
+$('back').onclick=()=>ready&&player.seekTo(Math.max(0,player.getCurrentTime()-10),true);
+$('fwd').onclick=()=>ready&&player.seekTo(player.getCurrentTime()+10,true);
+$('shuf').onclick=()=>{shuffle=!shuffle;LS.set('ytshuf',shuffle?'1':'0');render();toast(shuffle?'สุ่มเพลง: เปิด':'สุ่มเพลง: ปิด')};
+$('rep').onclick=()=>{rep=(rep+1)%3;LS.set('ytrep',rep);render();toast(['ไม่วนซ้ำ','วนทั้งรายการ','วนเพลงเดียว'][rep])};
+$('spd').onchange=()=>ready&&player.setPlaybackRate(+$('spd').value);
+$('q').value=LS.get('ytqual')||'default';
+$('q').onchange=()=>{LS.set('ytqual',$('q').value);if(!ready)return;const st=player.getPlayerState();
+ if(st===1&&q()!=='default'){const t=player.getCurrentTime(),id=player.getVideoData().video_id;player.loadVideoById({videoId:id,startSeconds:t,suggestedQuality:q()})}
+ toast('YouTube อาจไม่ทำตามเสมอไป')};
+$('mode').onclick=()=>{const m=document.body.classList.toggle('mini');$('mode').textContent=m?'🗖 ขยาย':'🗕 ย่อ'};
+$('sleep').onclick=()=>{const opts=[0,15,30,60],cs=+$('sleep').dataset.m||0,n=opts[(opts.indexOf(cs)+1)%4];
+ clearTimeout(sleepT);$('sleep').dataset.m=n;$('sleep').classList.toggle('on',n>0);
+ $('sleep').textContent=n?'⏲ '+n+' นาที':'⏲ ปิดเพลง';
+ if(n)sleepT=setTimeout(()=>{if(ready)player.pauseVideo();$('sleep').dataset.m=0;$('sleep').classList.remove('on');$('sleep').textContent='⏲ ปิดเพลง';toast('หยุดเพลงตามเวลาที่ตั้ง')},n*60000)};
+
+/* ---------- tabs & misc ---------- */
+function tab(n){$('p1').classList.toggle('hide',n!==1);$('p2').classList.toggle('hide',n!==2);$('t1').classList.toggle('on',n===1);$('t2').classList.toggle('on',n===2)}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+$('go').onclick=go;$('url').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+$('key').onclick=()=>{const k=prompt('ใส่ YouTube Data API key ใหม่ (เว้นว่างเพื่อลบ)');if(k===null)return;k.trim()?LS.set('ytkey',k.trim()):LS.del('ytkey');toast('บันทึกแล้ว')};
+$('clr').onclick=()=>{if(confirm('ล้างรายการทั้งหมด?')){items=[];cur=-1;save();render();if(ready)player.stopVideo()}};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'}));a.download='playlist.json';a.click();toast('บันทึกไฟล์สำรองแล้ว')};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j))throw 0;items=items.concat(j.filter(x=>x&&x.id&&x.title));save();render();toast('นำเข้า '+j.length+' รายการ')}catch(x){toast('ไฟล์ไม่ถูกต้อง')}e.target.value=''};
 render();
 </script>
 </body>
