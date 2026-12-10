@@ -21,7 +21,7 @@ button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:t
 button.fav-on{background:linear-gradient(135deg,#ff4d79,#ff7b54);border-color:transparent;color:white}
 .app{width:100%;max-width:600px;margin:auto}
 .left{padding:8px 8px 0}
-.right{padding:0 8px 20px}
+.right{padding:0 8px 24px}
 .card{background:var(--card);border:1px solid rgba(100,150,220,.12);border-radius:17px;padding:10px;margin-bottom:8px}
 .video{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -51,7 +51,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--ac);height:25px;backgrou
 .row button,.row select{font-size:13px;padding:7px 10px;min-height:36px}
 select{color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:11px;min-height:36px;max-width:100%}
 .vol{display:flex;align-items:center;gap:9px;margin:5px 2px;font-size:16px}
-.stick{position:sticky;top:0;z-index:5;background:var(--bg);padding:5px 0 7px}
+.stick{position:relative;z-index:2;background:var(--bg);padding:5px 0 7px}
 .tabs{display:flex;gap:5px;margin-bottom:7px}
 .tabs button{flex:1;min-width:0;padding:8px 4px;background:var(--card);font-size:13px;min-height:39px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs button.on{background:linear-gradient(135deg,var(--ac),var(--ac2))}
@@ -115,7 +115,7 @@ li button{padding:0;width:33px;min-width:33px;min-height:33px;font-size:15px;bor
 }
 
 /* Synchronized lyrics workspace */
-.lyrics-panel{display:flex;flex-direction:column;gap:8px;min-height:240px}
+.lyrics-panel{display:flex;flex-direction:column;gap:8px;min-height:220px;position:relative;z-index:1}
 .lyrics-panel.collapsed{min-height:0!important;height:auto!important;gap:0}
 .lyrics-panel.collapsed .lyrics-stage,
 .lyrics-panel.collapsed .lyric-editor,
@@ -129,34 +129,35 @@ body.no-lyrics .lyrics-panel{display:none!important}
 .lyric-actions{flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
 .lyric-actions button,.lyrics-foot button{font-size:12px;min-height:32px;padding:5px 8px;white-space:nowrap;flex-shrink:0}
 .lyrics-stage{
- flex:1;min-height:210px;max-height:360px;overflow:auto;text-align:center;
- padding:24px 12px;border-radius:13px;
+ flex:1;min-height:175px;max-height:320px;overflow:auto;text-align:center;
+ padding:20px 12px;border-radius:13px;
  background:radial-gradient(ellipse at 50% 100%,#27345c 0%,#111a30 55%,#0b1222 100%);
  scroll-behavior:smooth;overscroll-behavior:contain
 }
 .lyric-line{font-size:clamp(17px,2.2vw,25px);line-height:1.65;color:#8492ad;padding:7px 5px;transition:.2s}
 .lyric-line.active{color:#fff;font-weight:500;text-shadow:0 0 12px #3985ff;transform:scale(1.025)}
-.lyrics-placeholder{color:var(--sub);font-size:13px;padding:28px 8px;line-height:1.5}
+.lyrics-placeholder{color:var(--sub);font-size:13px;padding:24px 8px;line-height:1.5}
 .lyric-editor textarea{width:100%;resize:vertical;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:13px Kanit,sans-serif}
 .lyrics-foot{justify-content:center;flex-wrap:wrap}
 #lyricOffsetLabel{font-size:12px;color:var(--sub);min-width:38px;text-align:center}
 .lyrics-panel .row{margin-top:5px}
 @media(max-width:700px){
- .lyrics-panel{min-height:210px;padding:8px;margin:0 6px 6px}
- .lyrics-stage{min-height:165px;max-height:235px;padding:15px 8px}
+ .lyrics-panel{min-height:200px;padding:8px;margin:0 6px 6px}
+ .lyrics-stage{min-height:155px;max-height:225px;padding:14px 8px}
  .lyric-line{font-size:17px;padding:5px 3px}
  .lyrics-head strong{font-size:13px}
  .lyric-actions button{font-size:11px;padding:4px 7px;min-height:30px}
 }
 @media (orientation:landscape) and (min-width:600px) and (max-width:959px){
- .app{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:5px;height:auto;min-height:100dvh;overflow:visible}
- .left{grid-column:1;grid-row:1;height:auto;overflow:visible;padding-right:5px}
- .lyrics-panel{grid-column:2;grid-row:1;height:calc(100dvh - 16px);max-height:none;position:sticky;top:8px;margin:8px 3px;min-height:0}
- .lyrics-stage{max-height:none;min-height:0}
- .right{grid-column:1 / -1;grid-row:2;height:auto;overflow:visible;padding-left:8px}
- body.no-lyrics .app{grid-template-columns:minmax(0,var(--split)) minmax(0,calc(100% - var(--split)));grid-template-rows:1fr;height:100dvh;overflow:hidden}
- body.no-lyrics .left,body.no-lyrics .right{height:100%;overflow-y:auto}
- body.no-lyrics .right{grid-column:2;grid-row:1;padding-top:8px}
+ .app{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:6px;height:auto;min-height:100dvh;overflow:visible}
+ .left{grid-column:1;grid-row:1;height:auto;overflow:visible;padding:8px 4px 0 8px}
+ .left .card,.lyrics-panel{margin-bottom:0}
+ .lyrics-panel{grid-column:2;grid-row:1;height:auto;max-height:380px;margin:8px 8px 0 4px;min-height:220px}
+ .lyrics-stage{min-height:140px;max-height:220px}
+ .right{grid-column:1 / -1;grid-row:2;height:auto;overflow:visible;padding:4px 8px 28px}
+ body.no-lyrics .app{grid-template-columns:minmax(0,var(--split)) minmax(0,calc(100% - var(--split)));grid-template-rows:1fr;height:auto;min-height:100dvh;overflow:visible}
+ body.no-lyrics .left,body.no-lyrics .right{height:auto;overflow:visible}
+ body.no-lyrics .right{grid-column:2;grid-row:1;padding:8px 8px 28px 4px}
 }
 @media (min-width:960px){
  .app{max-width:none;display:grid;grid-template-columns:minmax(360px,var(--split)) minmax(280px,1fr) minmax(250px,24%);gap:6px;height:100vh;height:100dvh;overflow:hidden}
@@ -231,7 +232,7 @@ body.no-lyrics .lyrics-panel{display:none!important}
    <div class="r chk"><span>ข้ามเพลงที่เล่นไม่ได้อัตโนมัติ</span><input type="checkbox" id="s_skip"></div>
    <div class="r chk"><span>กันหน้าจอดับขณะเล่น</span><input type="checkbox" id="s_wake"></div>
    <div class="r"><button id="s_install" class="hide on">📲 ติดตั้งแอปลงมือถือ</button><p class="sub" id="s_hint"></p></div>
-   <p class="sub" style="margin-bottom:10px">เวอร์ชันเว็บ: 2026-12-10 r12</p><button id="s_reset">↺ คืนค่าเริ่มต้น</button>
+   <p class="sub" style="margin-bottom:10px">เวอร์ชันเว็บ: 2026-12-10 r13</p><button id="s_reset">↺ คืนค่าเริ่มต้น</button>
   </div></div>
  </div>
 </div>
