@@ -34,6 +34,9 @@ button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:t
 .fsbar button.w{width:auto;border-radius:25px;padding:0 14px;font-size:14px}
 .video:fullscreen{aspect-ratio:auto;border-radius:0;width:100vw;height:100vh}
 body.mini .video{display:none}
+body.mini .lyrics-panel,body.mini .right{display:none!important}
+body.mini .left{padding:4px}
+body.mini .left .card{margin:0;padding:6px}
 .title{font-size:16px;font-weight:500;margin:9px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{font-size:12px;color:var(--sub);margin:0 2px}
 .seek{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);margin:5px 0}
@@ -177,6 +180,7 @@ li button{padding:0;width:34px;min-width:34px;min-height:34px;font-size:17px;bor
   <div class="lyrics-head">
    <div><strong>🎤 เนื้อเพลงอัตโนมัติ</strong><div class="sub" id="lyricStatus">กำลังรอเลือกเพลง</div></div>
    <div class="lyric-actions">
+    <button id="lyricRetry" title="ค้นหาเนื้อเพลงอีกครั้ง">↻ ค้นหา</button>
     <button id="lyricAuto" class="on" title="เลื่อนตามเวลา">↕ ออโต้</button>
     <button id="lyricEdit" title="ใส่เนื้อเพลงแบบ LRC">＋ LRC</button>
    </div>
@@ -184,7 +188,8 @@ li button{padding:0;width:34px;min-width:34px;min-height:34px;font-size:17px;bor
   <div class="lyrics-stage" id="lyricsStage"><div class="lyrics-placeholder">เลือกเพลงเพื่อค้นหาเนื้อเพลงที่มีเวลา (LRC)</div></div>
   <div class="lyric-editor hide" id="lyricEditor">
    <textarea id="lrcInput" rows="5" placeholder="[00:12.00] บรรทัดเนื้อเพลง&#10;[00:16.50] บรรทัดถัดไป"></textarea>
-   <div class="row"><button id="lyricLoad" class="on">ใช้เนื้อเพลงนี้</button><button id="lyricCancel">ปิด</button></div>
+   <div class="row"><button id="lyricFilePick">📂 เปิดไฟล์ .LRC</button><button id="lyricLoad" class="on">ใช้เนื้อเพลงนี้</button><button id="lyricCancel">ปิด</button></div>
+   <input type="file" id="lyricFile" accept=".lrc,.txt,text/plain" class="hide">
   </div>
   <div class="lyrics-foot">
    <button id="lyricSmaller">A−</button><button id="lyricLarger">A+</button>
@@ -209,7 +214,7 @@ li button{padding:0;width:34px;min-width:34px;min-height:34px;font-size:17px;bor
    <div class="r chk"><span>ข้ามเพลงที่เล่นไม่ได้อัตโนมัติ</span><input type="checkbox" id="s_skip"></div>
    <div class="r chk"><span>กันหน้าจอดับขณะเล่น</span><input type="checkbox" id="s_wake"></div>
    <div class="r"><button id="s_install" class="hide on">📲 ติดตั้งแอปลงมือถือ</button><p class="sub" id="s_hint"></p></div>
-   <p class="sub" style="margin-bottom:10px">เวอร์ชันเว็บ: 2026-12-10 r7</p><button id="s_reset">↺ คืนค่าเริ่มต้น</button>
+   <p class="sub" style="margin-bottom:10px">เวอร์ชันเว็บ: 2026-12-10 r8</p><button id="s_reset">↺ คืนค่าเริ่มต้น</button>
   </div></div>
  </div>
 </div>
@@ -245,19 +250,23 @@ let lyricAuto = true;
 let lyricFont = 17;
 let lyricTrackId = "";
 let lyricRequestNo = 0;
+let lyricLookupHadDuration = false;
 
 function parseLRC(raw) {
   const rows = [];
   String(raw || "").split(/\r?\n/).forEach(line => {
-    const tags = [...line.matchAll(/\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g)];
-    const text = line.replace(/\[[^\]]+\]/g, "").trim();
+    const tags = [...line.matchAll(/\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g)];
+    if (!tags.length) return;
+    const text = line.replace(/\[(\d{1,3}:\d{2}(?:\.\d{1,3})?)\]/g, "").trim();
     if (!text) return;
     tags.forEach(tag => {
-      const fraction = tag[3] ? Number("0." + tag[3]) : 0;
-      rows.push({time:Number(tag[1])*60+Number(tag[2])+fraction,text});
+      const min = Number(tag[1]);
+      const sec = Number(tag[2]);
+      const fraction = tag[3] ? Number(tag[3].padEnd(3, "0")) / 1000 : 0;
+      rows.push({ time: min * 60 + sec + fraction, text });
     });
   });
-  return rows.sort((a,b)=>a.time-b.time);
+  return rows.sort((a, b) => a.time - b.time);
 }
 function renderLyrics(rows,status) {
   lyricRows=Array.isArray(rows)?rows:[];
@@ -280,39 +289,159 @@ function renderLyrics(rows,status) {
   }
   $("lyricStatus").textContent=status||(lyricRows.length?"พร้อมเลื่อนตามเวลาเพลง":"ไม่พบเนื้อเพลง");
 }
-function cleanLyricsTitle(title) {
-  return String(title||"")
-    .replace(/\[[^\]]*(official|mv|audio|lyrics|lyric|4k|hd)[^\]]*\]/ig," ")
-    .replace(/\([^)]*(official|mv|audio|lyrics|lyric|4k|hd)[^)]*\)/ig," ")
-    .replace(/\b(official\s*)?(music\s*)?video\b/ig," ")
-    .replace(/\|.*$/," ").replace(/\s+/g," ").trim();
+function normalizeLyricText(value) {
+  return String(value || "").normalize("NFC").toLocaleLowerCase()
+    .replace(/[【】\[\](){}「」『』]/g, " ")
+    .replace(/[|•·–—_]/g, " ")
+    .replace(/\s+/g, " ").trim();
 }
-async function findLyrics(item) {
-  if(!item||item.type!=="video"){renderLyrics([],"รายการนี้ไม่มีข้อมูลวิดีโอสำหรับค้นหาเนื้อเพลง");return;}
-  if(lyricTrackId===item.id)return;
-  lyricTrackId=item.id;
-  const requestNo=++lyricRequestNo;
-  renderLyrics([],"กำลังค้นหาเนื้อเพลงที่มีเวลา…");
+function cleanLyricsTitle(title) {
+  return String(title || "")
+    .replace(/\[[^\]]*\]|\([^)]*\)|【[^】]*】|「[^」]*」|『[^』]*』/g, " ")
+    .replace(/official\s*(music\s*)?video|official\s*mv|official\s*audio|lyric\s*video|lyrics?|karaoke|คาราโอเกะ|เนื้อเพลง|เต็มเพลง|4k|hd|\bmv\b/gi, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function splitTrackArtist(title) {
+  // Keep the separator until after splitting. The previous cleaner removed dashes first,
+  // which merged Thai song titles and artist names into one unmatchable search phrase.
+  const raw = String(title || "")
+    .replace(/\[[^\]]*\]|\([^)]*\)|【[^】]*】|「[^」]*」|『[^』]*』/g, " ")
+    .replace(/official\s*(music\s*)?video|official\s*mv|official\s*audio|lyric\s*video|lyrics?|karaoke|คาราโอเกะ|เนื้อเพลง|เต็มเพลง|4k|hd|\bmv\b/gi, " ")
+    .replace(/\s+/g, " ").trim();
+  const parts = raw.split(/\s+[-–—]\s+/);
+  if (parts.length >= 2) {
+    return { track: parts[0].trim(), artist: parts.slice(1).join(" - ").trim(), full: cleanLyricsTitle(raw) };
+  }
+  return { track: cleanLyricsTitle(raw), artist: "", full: cleanLyricsTitle(raw) };
+}
+function lyricScore(record, meta, duration) {
+  const track = normalizeLyricText(record.trackName || record.name || "");
+  const artist = normalizeLyricText(record.artistName || "");
+  const wantedTrack = normalizeLyricText(meta.track);
+  const wantedArtist = normalizeLyricText(meta.artist);
+  let score = 0;
+  if (track && wantedTrack && track === wantedTrack) score += 12;
+  else if (track && wantedTrack && (track.includes(wantedTrack) || wantedTrack.includes(track))) score += 7;
+  if (artist && wantedArtist && artist === wantedArtist) score += 10;
+  else if (artist && wantedArtist && (artist.includes(wantedArtist) || wantedArtist.includes(artist))) score += 6;
+  if (duration > 0 && Number(record.duration) > 0) {
+    const diff = Math.abs(Number(record.duration) - duration);
+    if (diff <= 2) score += 12;
+    else if (diff <= 5) score += 5;
+    else score -= 12;
+  }
+  if (record.syncedLyrics) score += 2;
+  return score;
+}
+function saveLyricsForTrack(trackId, rows, source) {
+  if (!trackId || !Array.isArray(rows) || !rows.length) return;
+  try { LS.set("ytlyrics_" + trackId, JSON.stringify({ rows, source: source || "LRC" })); } catch (_) {}
+}
+function loadSavedLyrics(trackId) {
   try {
-    const query=cleanLyricsTitle(item.title);
-    const response=await fetch("https://lrclib.net/api/search?q="+encodeURIComponent(query),{headers:{"Accept":"application/json"}});
-    if(!response.ok)throw new Error("HTTP "+response.status);
-    const results=await response.json();
-    if(requestNo!==lyricRequestNo)return;
-    const candidates=Array.isArray(results)?results:[];
-    const words=query.toLowerCase().split(/\s+/).filter(w=>w.length>2);
-    const scored=candidates.filter(x=>x&&x.syncedLyrics).map(x=>{
-      const name=((x.trackName||"")+" "+(x.artistName||"")).toLowerCase();
-      return {item:x,score:words.filter(w=>name.includes(w)).length};
-    }).sort((a,b)=>b.score-a.score);
-    if(scored.length){
-      const match=scored[0].item;
-      renderLyrics(parseLRC(match.syncedLyrics),"พบเนื้อเพลงจับเวลา · "+(match.artistName||"LRCLIB"));
-    } else if(candidates.some(x=>x&&x.plainLyrics)){
-      renderLyrics([],"พบเนื้อเพลง แต่ไม่มีข้อมูลเวลา LRC");
-    } else renderLyrics([],"ไม่พบเนื้อเพลงที่จับเวลาได้สำหรับเพลงนี้");
-  } catch(error) {
-    if(requestNo===lyricRequestNo)renderLyrics([],"ค้นหาเนื้อเพลงออนไลน์ไม่ได้ · สามารถนำเข้า LRC เองได้");
+    const saved = JSON.parse(LS.get("ytlyrics_" + trackId) || "null");
+    if (saved && Array.isArray(saved.rows) && saved.rows.length) return saved;
+  } catch (_) {}
+  return null;
+}
+async function findLyrics(item, force=false) {
+  if (!item || item.type !== "video") {
+    renderLyrics([], "รายการนี้ไม่มีข้อมูลวิดีโอสำหรับค้นหาเนื้อเพลง");
+    return;
+  }
+  if (!force && lyricTrackId === item.id) return;
+  lyricTrackId = item.id;
+  lyricLookupHadDuration = false;
+  const requestNo = ++lyricRequestNo;
+  const meta = splitTrackArtist(item.title);
+  const saved = loadSavedLyrics(item.id);
+  if (saved) {
+    lyricLookupHadDuration = true;
+    renderLyrics(saved.rows, "ใช้เนื้อเพลงที่บันทึกไว้ · " + (saved.source || "LRC"));
+    return;
+  }
+  renderLyrics([], "กำลังค้นหา: " + (meta.track || item.title));
+  try {
+    let duration = Number(item.dur) || 0;
+    for (let attempt = 0; attempt < 20 && duration < 1; attempt++) {
+      try {
+        if (ready && player && player.getVideoData().video_id === item.id) duration = Number(player.getDuration()) || 0;
+      } catch (_) {}
+      if (duration > 0) break;
+      await new Promise(resolve => setTimeout(resolve, 400));
+      if (requestNo !== lyricRequestNo) return;
+    }
+
+    lyricLookupHadDuration = duration > 0;
+
+    // LRCLIB's exact signature endpoint is preferred when both artist and duration are known.
+    if (meta.track && meta.artist && duration >= 1 && duration <= 3600) {
+      const exactUrl = "https://lrclib.net/api/get?" + new URLSearchParams({
+        track_name: meta.track, artist_name: meta.artist, duration: String(Math.round(duration))
+      }).toString();
+      try {
+        const exactResponse = await fetch(exactUrl, { headers: { "Accept": "application/json", "Lrclib-Client": "ThaiYouTubePlayer/1.0" } });
+        if (exactResponse.ok) {
+          const exact = await exactResponse.json();
+          if (requestNo !== lyricRequestNo) return;
+          if (exact && exact.syncedLyrics) {
+            const exactRows = parseLRC(exact.syncedLyrics);
+            if (exactRows.length) {
+              renderLyrics(exactRows, "พบเนื้อเพลงตรงชื่อเพลง ศิลปิน และความยาว · LRCLIB");
+              return;
+            }
+          }
+        }
+      } catch (_) { /* Continue to search fallback. */ }
+    }
+
+    const queries = [];
+    const addQuery = value => { const q = String(value || "").trim(); if (q && !queries.includes(q)) queries.push(q); };
+    if (meta.track && meta.artist) addQuery(meta.track + " " + meta.artist);
+    addQuery(meta.track);
+    addQuery(meta.full);
+    let all = [];
+    for (const query of queries) {
+      const params = new URLSearchParams({ q: query });
+      const response = await fetch("https://lrclib.net/api/search?" + params.toString(), {
+        headers: { "Accept": "application/json", "Lrclib-Client": "ThaiYouTubePlayer/1.0" }
+      });
+      if (response.status === 429) throw new Error("RATE_LIMIT");
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data)) all = all.concat(data);
+      }
+      if (requestNo !== lyricRequestNo) return;
+    }
+    const seen = new Set();
+    all = all.filter(record => {
+      const key = String(record.id || "") + "|" + String(record.trackName || record.name || "") + "|" + String(record.artistName || "");
+      if (seen.has(key)) return false;
+      seen.add(key); return true;
+    });
+    const ranked = all.filter(record => record && record.syncedLyrics)
+      .map(record => ({ record, score: lyricScore(record, meta, duration) }))
+      .sort((a, b) => b.score - a.score);
+    if (requestNo !== lyricRequestNo) return;
+    if (ranked.length && ranked[0].score >= 9) {
+      const match = ranked[0].record;
+      const rows = parseLRC(match.syncedLyrics);
+      if (rows.length) {
+        renderLyrics(rows, "พบเนื้อเพลง: " + (match.trackName || meta.track) + " · " + (match.artistName || "LRCLIB"));
+        return;
+      }
+    }
+    if (all.some(record => record && record.plainLyrics)) {
+      renderLyrics([], "พบเนื้อเพลง แต่ไม่มีข้อมูลเวลา LRC จึงยังซิงก์ตามเสียงไม่ได้");
+    } else {
+      renderLyrics([], "ไม่พบเนื้อเพลงจับเวลาจากฐานข้อมูล · สามารถเปิดไฟล์ LRC เองได้");
+    }
+  } catch (error) {
+    if (requestNo === lyricRequestNo) {
+      renderLyrics([], error && error.message === "RATE_LIMIT"
+        ? "ฐานข้อมูลจำกัดการค้นหาชั่วคราว · รอสักครู่แล้วลองใหม่"
+        : "เชื่อมต่อฐานข้อมูลเนื้อเพลงไม่ได้ · ตรวจอินเทอร์เน็ตแล้วลองใหม่");
+    }
   }
 }
 function syncLyricTime() {
@@ -326,7 +455,10 @@ function syncLyricTime() {
       line.classList.toggle("active",on);
       if(on&&line.dataset.active!=="1"){
         line.dataset.active="1";
-        line.scrollIntoView({block:"center",behavior:"smooth"});
+        const stage = $("lyricsStage");
+        const lineTopInStage = line.getBoundingClientRect().top - stage.getBoundingClientRect().top + stage.scrollTop;
+        const targetTop = lineTopInStage - (stage.clientHeight / 2) + (line.offsetHeight / 2);
+        stage.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
       } else if(!on)delete line.dataset.active;
     });
   } catch(error) {}
@@ -337,11 +469,36 @@ $("lyricAuto").addEventListener("click",()=>{
   toast(lyricAuto?"เปิดเลื่อนเนื้อเพลงอัตโนมัติ":"ปิดเลื่อนอัตโนมัติ");
 });
 $("lyricEdit").addEventListener("click",()=>$("lyricEditor").classList.toggle("hide"));
+$("lyricRetry").addEventListener("click",()=>{
+  if (cur < 0 || !items[cur]) { toast("เลือกเพลงก่อนค้นหาเนื้อเพลง"); return; }
+  lyricTrackId = "";
+  findLyrics(items[cur], true);
+});
+$("lyricFilePick").addEventListener("click",()=>$("lyricFile").click());
+$("lyricFile").addEventListener("change",async event=>{
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    $("lrcInput").value = text;
+    const rows = parseLRC(text);
+    if (!rows.length) { toast("ไฟล์นี้ไม่มีเวลา LRC ที่อ่านได้"); return; }
+    lyricTrackId = cur >= 0 && items[cur] ? items[cur].id : "manual";
+    lyricLookupHadDuration = true;
+    if (lyricTrackId !== "manual") saveLyricsForTrack(lyricTrackId, rows, file.name);
+    renderLyrics(rows,"นำเข้า " + file.name + " · " + rows.length + " บรรทัด");
+    $("lyricEditor").classList.add("hide");
+    toast("นำเข้าเนื้อเพลงแล้ว");
+  } catch (_) { toast("อ่านไฟล์ LRC ไม่สำเร็จ"); }
+  event.target.value = "";
+});
 $("lyricCancel").addEventListener("click",()=>$("lyricEditor").classList.add("hide"));
 $("lyricLoad").addEventListener("click",()=>{
   const rows=parseLRC($("lrcInput").value);
   if(!rows.length){toast("รูปแบบไม่ถูกต้อง ต้องมีเวลา เช่น [00:12.50]");return;}
   lyricTrackId=cur>=0&&items[cur]?items[cur].id:"manual";
+  lyricLookupHadDuration=true;
+  if (lyricTrackId !== "manual") saveLyricsForTrack(lyricTrackId, rows, "ไฟล์ LRC ที่นำเข้า");
   renderLyrics(rows,"ใช้เนื้อเพลง LRC ที่นำเข้า · "+rows.length+" บรรทัด");
   $("lyricEditor").classList.add("hide");
 });
@@ -367,13 +524,13 @@ function next(auto){if(!items.length)return false;let n;if(shuffle&&items.length
 function prev(){if(!items.length)return;if(ready&&player.getCurrentTime()>5){player.seekTo(0);return}playAt(cur>0?cur-1:items.length-1)}
 let lastQ='',nextTok='',busy=false,sc=false;
 document.addEventListener('scroll',()=>sc=true,true);
-async function go(more){const v=$('url').value.trim();if(!v&&!more)return;const p=!more&&parse(v);if(p){$('url').value='';const t=p.type==='video'?await getTitle(p.id):'เพลย์ลิสต์ '+p.id;const k0=LS.get('ytkey'),dm=k0&&p.type==='video'?await getDurs([p.id],k0):{};const r=addItem({...p,title:t,dur:dm[p.id]||0});toast(r.isNew?'เพิ่มแล้ว':'มีในรายการแล้ว');if(cur<0)playAt(r.i);return}if(busy)return;let key=LS.get('ytkey')||'';if(!key){key=(prompt('ค้นหาต้องใช้ YouTube Data API key (ใส่ครั้งเดียว)')||'').trim();if(!key)return;LS.set('ytkey',key)}const ul=$('res');if(!more){lastQ=v+(kar?' คาราโอเกะ karaoke':'')+(lyricMode?' เนื้อเพลง lyrics':'');nextTok='';ul.innerHTML='<div class="empty">กำลังค้นหา...</div>';$('more').classList.add('hide')}busy=true;try{const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults='+cfg.n+'&q='+encodeURIComponent(lastQ)+(nextTok?'&pageToken='+nextTok:'')+'&key='+encodeURIComponent(key));const j=await r.json();if(j.error){if(!more)ul.innerHTML='';const rs=(j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason)||'';if(rs==='quotaExceeded')toast('โควตา API วันนี้หมดแล้ว ลองใหม่พรุ่งนี้');else if(rs==='keyInvalid'){LS.del('ytkey');toast('คีย์ไม่ถูกต้อง กดค้นหาเพื่อใส่ใหม่')}else if(rs==='ipRefererBlocked'||rs==='forbidden')toast('คีย์ถูกจำกัดโดเมน ตรวจที่ Credentials ให้ตรงกับเว็บนี้');else toast('ค้นหาไม่ได้: '+j.error.message.slice(0,60));return}if(!more)ul.innerHTML='';if(!j.items.length&&!more){ul.innerHTML='<div class="empty">ไม่พบผลลัพธ์</div>';return}const fresh=[];j.items.forEach(x=>{const t=esc(x.snippet.title),id=x.id.videoId,li=document.createElement('li'),o={dur:0};li.dataset.id=id;const im=document.createElement('img');im.src=(x.snippet.thumbnails.medium||x.snippet.thumbnails.default).url;im.loading='lazy';im.onclick=()=>pl();const m=document.createElement('div');m.className='m';const s=document.createElement('span');s.className='t';s.textContent=t;s.onclick=()=>pl();const d=document.createElement('div');d.className='d';d.innerHTML='<span class="np"></span><span class="dd"></span>';m.append(s,d);const a=document.createElement('button');a.textContent='+';const b=document.createElement('button');b.textContent='▶';function pl(){const r=addItem({type:'video',id,title:t,dur:o.dur});playAt(r.i)}a.onclick=()=>{const r=addItem({type:'video',id,title:t,dur:o.dur});a.textContent='✓';toast(r.isNew?'เพิ่มแล้ว':'มีในรายการแล้ว');if(cur<0)playAt(r.i)};b.onclick=pl;li.append(im,m,a,b);ul.append(li);fresh.push({id,o,dd:d.querySelector('.dd')})});markNow();getDurs(fresh.map(f=>f.id),key).then(dm=>fresh.forEach(f=>{const v=dm[f.id];if(v!=null){f.o.dur=v;f.dd.textContent=v?'⏱ '+fmt(v):'🔴 สด'}}));nextTok=j.nextPageToken||'';$('more').classList.toggle('hide',!nextTok)}catch(e){if(!more)ul.innerHTML='';toast('เชื่อมต่อไม่ได้')}finally{busy=false}}
+async function go(more){const v=$('url').value.trim();if(!v&&!more)return;const p=!more&&parse(v);if(p){$('url').value='';const t=p.type==='video'?await getTitle(p.id):'เพลย์ลิสต์ '+p.id;const k0=LS.get('ytkey'),dm=k0&&p.type==='video'?await getDurs([p.id],k0):{};const r=addItem({...p,title:t,dur:dm[p.id]||0});toast(r.isNew?'เพิ่มแล้ว':'มีในรายการแล้ว');if(cur<0)playAt(r.i);return}if(busy)return;let key=LS.get('ytkey')||'';if(!key){key=(prompt('ค้นหาต้องใช้ YouTube Data API key (ใส่ครั้งเดียว)')||'').trim();if(!key)return;LS.set('ytkey',key)}const ul=$('res');if(!more){lastQ=v+(kar?' คาราโอเกะ karaoke':'')+(lyricMode?' เนื้อเพลง lyrics':'');nextTok='';ul.innerHTML='<div class="empty">กำลังค้นหา...</div>';$('more').classList.add('hide')}busy=true;try{const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults='+cfg.n+'&q='+encodeURIComponent(lastQ)+(nextTok?'&pageToken='+nextTok:'')+'&key='+encodeURIComponent(key));const j=await r.json();if(j.error){if(!more)ul.innerHTML='';const rs=(j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason)||'';if(rs==='quotaExceeded')toast('โควตา API วันนี้หมดแล้ว ลองใหม่พรุ่งนี้');else if(rs==='keyInvalid'){LS.del('ytkey');toast('คีย์ไม่ถูกต้อง กดค้นหาเพื่อใส่ใหม่')}else if(rs==='ipRefererBlocked'||rs==='forbidden')toast('คีย์ถูกจำกัดโดเมน ตรวจที่ Credentials ให้ตรงกับเว็บนี้');else toast('ค้นหาไม่ได้: '+j.error.message.slice(0,60));return}if(!more)ul.innerHTML='';if(!j.items.length&&!more){ul.innerHTML='<div class="empty">ไม่พบผลลัพธ์</div>';return}const fresh=[];j.items.forEach(x=>{const t=esc(x.snippet.title),id=x.id.videoId,li=document.createElement('li'),o={dur:0};li.dataset.id=id;const im=document.createElement('img');im.src=(x.snippet.thumbnails.medium||x.snippet.thumbnails.default).url;im.loading='lazy';im.onclick=()=>pl();const m=document.createElement('div');m.className='m';const s=document.createElement('span');s.className='t';s.textContent=t;s.onclick=()=>pl();const d=document.createElement('div');d.className='d';d.innerHTML='<span class="np"></span><span class="dd"></span>';m.append(s,d);const a=document.createElement('button');a.textContent='+';const b=document.createElement('button');b.textContent='▶';function pl(){const r=addItem({type:'video',id,title:t,dur:o.dur});playAt(r.i)}a.onclick=()=>{const r=addItem({type:'video',id,title:t,dur:o.dur});a.textContent='✓';toast(r.isNew?'เพิ่มแล้ว':'มีในรายการแล้ว');if(cur<0)playAt(r.i)};b.onclick=pl;li.append(im,m,a,b);ul.append(li);fresh.push({id,o,dd:d.querySelector('.dd')})});markNow();getDurs(fresh.map(f=>f.id),key).then(dm=>fresh.forEach(f=>{const v=dm[f.id];if(v!=null){f.o.dur=v;f.dd.textContent=v?'⏱ '+fmt(v):'🔴 สด';const qi=items.findIndex(it=>it.id===f.id);if(qi>=0){items[qi].dur=v;save()}}}));nextTok=j.nextPageToken||'';$('more').classList.toggle('hide',!nextTok)}catch(e){if(!more)ul.innerHTML='';toast('เชื่อมต่อไม่ได้')}finally{busy=false}}
 $('more').onclick=()=>go(true);
 try{new IntersectionObserver(e=>{if(e[0].isIntersecting&&nextTok&&sc){sc=false;go(true)}},{rootMargin:'200px'}).observe($('more'))}catch(e){}
 const q=()=>$('q').value==='default'?'default':$('q').value;
 function endReset(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(ready&&items[cur]&&items[cur].type==='video')player.cueVideoById(items[cur].id)}
 function onEnded(){const it=items[cur];if(!it||it.type!=='video')return;if(rep===2){player.seekTo(0);player.playVideo();return}if(!next(true))endReset()}
-function onYouTubeIframeAPIReady(){player=new YT.Player('yt',{playerVars:{playsinline:1,rel:0,fs:0,iv_load_policy:3},events:{onReady(){ready=true;player.setVolume(+$('vol').value);if(cur>=0)playAt(cur,false)},onStateChange(e){const pl=e.data===1;$('play').textContent=pl?'⏸':'▶';if(playing!==pl){playing=pl;upd();markNow();render()}if(pl){errN=0;lock();try{player.setPlaybackQuality(q());player.setPlaybackRate(+$('spd').value)}catch(x){}}if(e.data===0)onEnded();$('fsPlay').textContent=pl?'⏸':'▶'},onError(e){errN++;if(cfg.skip&&errN<Math.max(items.length,2)){toast('เล่นเพลงนี้ไม่ได้ ข้ามให้แล้ว');setTimeout(()=>next(true),1200)}else if(cfg.skip){toast('เล่นไม่ได้ติดกันหลายเพลง หยุดข้ามอัตโนมัติ')}else toast('เล่นเพลงนี้ไม่ได้ (เจ้าของปิดการฝัง)')}}})}
+function onYouTubeIframeAPIReady(){player=new YT.Player('yt',{playerVars:{playsinline:1,rel:0,fs:0,iv_load_policy:3},events:{onReady(){ready=true;player.setVolume(+$('vol').value);if(cur>=0)playAt(cur,false)},onStateChange(e){const pl=e.data===1;$('play').textContent=pl?'⏸':'▶';if(playing!==pl){playing=pl;upd();markNow();render()}if(pl){errN=0;lock();try{player.setPlaybackQuality(q());player.setPlaybackRate(+$('spd').value)}catch(x){} if(cur>=0&&items[cur]&&items[cur].type==='video'&&(!lyricTrackId||lyricTrackId!==items[cur].id||!lyricLookupHadDuration)){if(lyricTrackId===items[cur].id&&!lyricLookupHadDuration)lyricTrackId='';findLyrics(items[cur],true);}}if(e.data===0)onEnded();$('fsPlay').textContent=pl?'⏸':'▶'},onError(e){errN++;if(cfg.skip&&errN<Math.max(items.length,2)){toast('เล่นเพลงนี้ไม่ได้ ข้ามให้แล้ว');setTimeout(()=>next(true),1200)}else if(cfg.skip){toast('เล่นไม่ได้ติดกันหลายเพลง หยุดข้ามอัตโนมัติ')}else toast('เล่นเพลงนี้ไม่ได้ (เจ้าของปิดการฝัง)')}}})}
 async function lock(){try{if(cfg.wake&&'wakeLock'in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.onrelease=()=>wake=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ready&&player.getPlayerState()===1)lock()});
 setInterval(()=>{syncLyricTime();if(!ready||drag)return;try{const d=player.getDuration(),c=player.getCurrentTime();if(d&&cur>=0&&items[cur]&&items[cur].type==='video'&&!items[cur].dur&&player.getVideoData().video_id===items[cur].id){items[cur].dur=Math.round(d);save();render()}if(d){$('bar').max=Math.floor(d);$('bar').value=Math.floor(c);$('cur').textContent=fmt(c);$('dur').textContent=fmt(d)}}catch(e){}},500);
