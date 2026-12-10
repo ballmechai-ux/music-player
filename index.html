@@ -237,7 +237,132 @@ async function getDurs(ids,key){const out={};try{const r=await fetch('https://ww
 function mv(i,d){const j=i+d;if(j<0||j>=items.length)return;[items[i],items[j]]=[items[j],items[i]];if(cur===i)cur=j;else if(cur===j)cur=i;save();render()}
 function load(it,auto){if(!ready)return;if(it.type==='list')auto?player.loadPlaylist({list:it.id,listType:'playlist'}):player.cuePlaylist({list:it.id,listType:'playlist'});else auto?player.loadVideoById({videoId:it.id,suggestedQuality:q()}):player.cueVideoById(it.id)}
 function addItem(o){let i=items.findIndex(x=>x.id===o.id);if(i<0){items.push(o);i=items.length-1;save();render();return{i,isNew:true}}if(!items[i].dur&&o.dur){items[i].dur=o.dur;save();render()}return{i,isNew:false}}
-function playAt(i,auto=true){cur=i;save();render();load(items[i],auto);findLyrics(items[i])}
+
+/* ---------- synchronized lyrics engine ---------- */
+let lyricRows = [];
+let lyricOffset = 0;
+let lyricAuto = true;
+let lyricFont = 17;
+let lyricTrackId = "";
+let lyricRequestNo = 0;
+
+function parseLRC(raw) {
+  const rows = [];
+  String(raw || "").split(/\r?\n/).forEach(line => {
+    const tags = [...line.matchAll(/\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g)];
+    const text = line.replace(/\[[^\]]+\]/g, "").trim();
+    if (!text) return;
+    tags.forEach(tag => {
+      const fraction = tag[3] ? Number("0." + tag[3]) : 0;
+      rows.push({time:Number(tag[1])*60+Number(tag[2])+fraction,text});
+    });
+  });
+  return rows.sort((a,b)=>a.time-b.time);
+}
+function renderLyrics(rows,status) {
+  lyricRows=Array.isArray(rows)?rows:[];
+  const stage=$("lyricsStage");
+  stage.innerHTML="";
+  if(!lyricRows.length){
+    const msg=document.createElement("div");
+    msg.className="lyrics-placeholder";
+    msg.textContent="ยังไม่มีเนื้อเพลงที่มีเวลา · กด ＋ LRC เพื่อวางไฟล์ LRC";
+    stage.appendChild(msg);
+  } else {
+    lyricRows.forEach((row,index)=>{
+      const line=document.createElement("div");
+      line.className="lyric-line";
+      line.textContent=row.text;
+      line.dataset.index=String(index);
+      line.style.fontSize=lyricFont+"px";
+      stage.appendChild(line);
+    });
+  }
+  $("lyricStatus").textContent=status||(lyricRows.length?"พร้อมเลื่อนตามเวลาเพลง":"ไม่พบเนื้อเพลง");
+}
+function cleanLyricsTitle(title) {
+  return String(title||"")
+    .replace(/\[[^\]]*(official|mv|audio|lyrics|lyric|4k|hd)[^\]]*\]/ig," ")
+    .replace(/\([^)]*(official|mv|audio|lyrics|lyric|4k|hd)[^)]*\)/ig," ")
+    .replace(/\b(official\s*)?(music\s*)?video\b/ig," ")
+    .replace(/\|.*$/," ").replace(/\s+/g," ").trim();
+}
+async function findLyrics(item) {
+  if(!item||item.type!=="video"){renderLyrics([],"รายการนี้ไม่มีข้อมูลวิดีโอสำหรับค้นหาเนื้อเพลง");return;}
+  if(lyricTrackId===item.id)return;
+  lyricTrackId=item.id;
+  const requestNo=++lyricRequestNo;
+  renderLyrics([],"กำลังค้นหาเนื้อเพลงที่มีเวลา…");
+  try {
+    const query=cleanLyricsTitle(item.title);
+    const response=await fetch("https://lrclib.net/api/search?q="+encodeURIComponent(query),{headers:{"Accept":"application/json"}});
+    if(!response.ok)throw new Error("HTTP "+response.status);
+    const results=await response.json();
+    if(requestNo!==lyricRequestNo)return;
+    const candidates=Array.isArray(results)?results:[];
+    const words=query.toLowerCase().split(/\s+/).filter(w=>w.length>2);
+    const scored=candidates.filter(x=>x&&x.syncedLyrics).map(x=>{
+      const name=((x.trackName||"")+" "+(x.artistName||"")).toLowerCase();
+      return {item:x,score:words.filter(w=>name.includes(w)).length};
+    }).sort((a,b)=>b.score-a.score);
+    if(scored.length){
+      const match=scored[0].item;
+      renderLyrics(parseLRC(match.syncedLyrics),"พบเนื้อเพลงจับเวลา · "+(match.artistName||"LRCLIB"));
+    } else if(candidates.some(x=>x&&x.plainLyrics)){
+      renderLyrics([],"พบเนื้อเพลง แต่ไม่มีข้อมูลเวลา LRC");
+    } else renderLyrics([],"ไม่พบเนื้อเพลงที่จับเวลาได้สำหรับเพลงนี้");
+  } catch(error) {
+    if(requestNo===lyricRequestNo)renderLyrics([],"ค้นหาเนื้อเพลงออนไลน์ไม่ได้ · สามารถนำเข้า LRC เองได้");
+  }
+}
+function syncLyricTime() {
+  if(!lyricAuto||!lyricRows.length||!ready||!player)return;
+  try {
+    const now=player.getCurrentTime()+lyricOffset;
+    let active=-1;
+    for(let i=0;i<lyricRows.length;i++){if(lyricRows[i].time<=now)active=i;else break;}
+    document.querySelectorAll(".lyric-line").forEach((line,index)=>{
+      const on=index===active;
+      line.classList.toggle("active",on);
+      if(on&&line.dataset.active!=="1"){
+        line.dataset.active="1";
+        line.scrollIntoView({block:"center",behavior:"smooth"});
+      } else if(!on)delete line.dataset.active;
+    });
+  } catch(error) {}
+}
+$("lyricAuto").addEventListener("click",()=>{
+  lyricAuto=!lyricAuto;
+  $("lyricAuto").classList.toggle("on",lyricAuto);
+  toast(lyricAuto?"เปิดเลื่อนเนื้อเพลงอัตโนมัติ":"ปิดเลื่อนอัตโนมัติ");
+});
+$("lyricEdit").addEventListener("click",()=>$("lyricEditor").classList.toggle("hide"));
+$("lyricCancel").addEventListener("click",()=>$("lyricEditor").classList.add("hide"));
+$("lyricLoad").addEventListener("click",()=>{
+  const rows=parseLRC($("lrcInput").value);
+  if(!rows.length){toast("รูปแบบไม่ถูกต้อง ต้องมีเวลา เช่น [00:12.50]");return;}
+  lyricTrackId=cur>=0&&items[cur]?items[cur].id:"manual";
+  renderLyrics(rows,"ใช้เนื้อเพลง LRC ที่นำเข้า · "+rows.length+" บรรทัด");
+  $("lyricEditor").classList.add("hide");
+});
+$("lyricSmaller").addEventListener("click",()=>{
+  lyricFont=Math.max(13,lyricFont-2);
+  document.querySelectorAll(".lyric-line").forEach(line=>line.style.fontSize=lyricFont+"px");
+});
+$("lyricLarger").addEventListener("click",()=>{
+  lyricFont=Math.min(34,lyricFont+2);
+  document.querySelectorAll(".lyric-line").forEach(line=>line.style.fontSize=lyricFont+"px");
+});
+$("lyricOffsetMinus").addEventListener("click",()=>{
+  lyricOffset=Math.max(-10,lyricOffset-.5);
+  $("lyricOffsetLabel").textContent=lyricOffset.toFixed(1)+"s";
+});
+$("lyricOffsetPlus").addEventListener("click",()=>{
+  lyricOffset=Math.min(10,lyricOffset+.5);
+  $("lyricOffsetLabel").textContent=lyricOffset.toFixed(1)+"s";
+});
+
+function playAt(i,auto=true){cur=i;save();render();load(items[i],auto);if(items[i]&&items[i].type==='video')findLyrics(items[i]);else{lyricTrackId='';renderLyrics([],'เพลย์ลิสต์ YouTube ไม่ได้ให้ข้อมูลเนื้อเพลงรายบรรทัด')}}
 function next(auto){if(!items.length)return false;let n;if(shuffle&&items.length>1){do{n=Math.floor(Math.random()*items.length)}while(n===cur)}else{n=cur+1;if(n>=items.length){if(rep>0||!auto)n=0;else return false}}playAt(n);return true}
 function prev(){if(!items.length)return;if(ready&&player.getCurrentTime()>5){player.seekTo(0);return}playAt(cur>0?cur-1:items.length-1)}
 let lastQ='',nextTok='',busy=false,sc=false;
