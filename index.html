@@ -232,7 +232,7 @@ body.no-lyrics .lyrics-panel{display:none!important}
    <div class="r chk"><span>ข้ามเพลงที่เล่นไม่ได้อัตโนมัติ</span><input type="checkbox" id="s_skip"></div>
    <div class="r chk"><span>กันหน้าจอดับขณะเล่น</span><input type="checkbox" id="s_wake"></div>
    <div class="r"><button id="s_install" class="hide on">📲 ติดตั้งแอปลงมือถือ</button><p class="sub" id="s_hint"></p></div>
-   <p class="sub" style="margin-bottom:10px">เวอร์ชันเว็บ: 2026-12-10 r13</p><button id="s_reset">↺ คืนค่าเริ่มต้น</button>
+   <p class="sub" style="margin-bottom:10px">เวอร์ชันเว็บ: 2026-12-10 r14</p><button id="s_reset">↺ คืนค่าเริ่มต้น</button>
   </div></div>
  </div>
 </div>
@@ -615,9 +615,10 @@ function playAt(i,auto=true){cur=i;save();render();load(items[i],auto);if(items[
 function next(auto){if(!items.length)return false;let n;if(shuffle&&items.length>1){do{n=Math.floor(Math.random()*items.length)}while(n===cur)}else{n=cur+1;if(n>=items.length){if(rep>0||!auto)n=0;else return false}}playAt(n);return true}
 function prev(){if(!items.length)return;if(ready&&player.getCurrentTime()>5){player.seekTo(0);return}playAt(cur>0?cur-1:items.length-1)}
 
-/* ---------- search ranking for accurate MV matches ---------- */
+/* ---------- top-10 exact match + YouTube-like related tail ---------- */
 function normSearch(s){
   return String(s||'').normalize('NFC').toLocaleLowerCase()
+    .replace(/^เพลง\s+/u,'')
     .replace(/[【】\[\](){}「」『』|•·–—_]/g,' ')
     .replace(/\s+/g,' ').trim();
 }
@@ -626,24 +627,34 @@ function rankSearchItems(rawQuery, list){
   const terms=qNorm.split(/\s+/).filter(w=>w.length>=2);
   const isKarMode=/คาราโอเกะ|karaoke/i.test(rawQuery);
   const isLyrMode=/เนื้อเพลง|lyrics/i.test(rawQuery);
-  return list.map((item,idx)=>{
+  const scored=list.map((item,idx)=>{
     const rawTitle=esc((item.snippet&&item.snippet.title)||'');
     const titleNorm=normSearch(rawTitle);
     const channelNorm=normSearch((item.snippet&&item.snippet.channelTitle)||'');
     let score=0;
-    if(qNorm && titleNorm.includes(qNorm)) score+=16;
+    if(qNorm && titleNorm.includes(qNorm)) score+=18;
     let matchedTerms=0;
     terms.forEach(w=>{
-      if(titleNorm.includes(w)){score+=6;matchedTerms++}
-      else if(channelNorm.includes(w)){score+=4;matchedTerms++}
+      if(titleNorm.includes(w)){score+=7;matchedTerms++}
+      else if(channelNorm.includes(w)){score+=5;matchedTerms++}
     });
-    if(terms.length && matchedTerms===terms.length) score+=8;
-    else if(terms.length && matchedTerms===0) score-=12;
-    if(!isKarMode && /karaoke|คาราโอเกะ|backing\s*track|instrumental|ดนตรีสด|ร้องแก้|cover/i.test(rawTitle)) score-=6;
+    if(terms.length && matchedTerms===terms.length) score+=10;
+    else if(terms.length && matchedTerms===0) score-=14;
+    if(!isKarMode && /karaoke|คาราโอเกะ|backing\s*track|instrumental|ดนตรีสด|ร้องแก้|cover/i.test(rawTitle)) score-=8;
     if(!isLyrMode && /เนื้อเพลง|lyric\s*video/i.test(rawTitle) && !/official\s*(mv|music\s*video)/i.test(rawTitle)) score-=2;
-    if(/official\s*(music\s*video|mv)|official\s*audio/i.test(rawTitle)) score+=4;
+    if(/official\s*(music\s*video|mv)|official\s*audio/i.test(rawTitle)) score+=5;
     return {item, score, idx};
-  }).sort((a,b)=>(b.score-a.score)||(a.idx-b.idx)).map(x=>x.item);
+  });
+
+  const topExact=[...scored]
+    .sort((a,b)=>(b.score-a.score)||(a.idx-b.idx))
+    .slice(0,10);
+  const topIds=new Set(topExact.map(x=>x.item.id && x.item.id.videoId).filter(Boolean));
+  const restYouTubeOrder=scored
+    .filter(x=>!(x.item.id && x.item.id.videoId && topIds.has(x.item.id.videoId)))
+    .sort((a,b)=>a.idx-b.idx);
+
+  return topExact.concat(restYouTubeOrder).map(x=>x.item);
 }
 
 let lastQ='',nextTok='',busy=false,sc=false;
