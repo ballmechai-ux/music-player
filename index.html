@@ -20,7 +20,7 @@ button:active{transform:scale(.96)}
 button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:white}
 button.fav-on{background:linear-gradient(135deg,#ff4d79,#ff7b54);border-color:transparent;color:white}
 .app{width:100%;max-width:600px;margin:auto}
-.left{padding:8px 8px 0}
+.left{padding:8px 8px 0;position:sticky;top:0;z-index:4;background:var(--bg)}
 .right{padding:0 8px 24px}
 .card{background:var(--card);border:1px solid rgba(100,150,220,.12);border-radius:17px;padding:10px;margin-bottom:8px}
 .video{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
@@ -59,6 +59,7 @@ select{color:var(--tx);background:var(--card2);border:1px solid var(--line);bord
 input[type=text]{flex:1;min-width:0;font-family:inherit;font-size:14px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);outline:none}
 input[type=text]:focus{border-color:var(--ac)}
 ul{list-style:none;padding:0}
+#p1,#p2,#p4,#p3{max-height:44dvh;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
 li{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid rgba(100,150,220,.1);border-radius:12px;padding:7px;margin-bottom:6px;font-size:13px;line-height:1.35}
 li.now{outline:1px solid var(--ac);background:var(--card2)}
 li img{width:var(--tw);height:calc(var(--tw)*.5625);object-fit:cover;border-radius:8px;flex:none}
@@ -150,18 +151,21 @@ body.no-lyrics .lyrics-panel{display:none!important}
 }
 @media (orientation:landscape) and (min-width:600px) and (max-width:959px){
  .app{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:6px;height:auto;min-height:100dvh;overflow:visible}
- .left{grid-column:1;grid-row:1;height:auto;overflow:visible;padding:8px 4px 0 8px}
+ .left{position:static;grid-column:1;grid-row:1;height:auto;overflow-y:auto;overscroll-behavior:contain;padding:8px 4px 0 8px}
  .left .card,.lyrics-panel{margin-bottom:0}
  .lyrics-panel{grid-column:2;grid-row:1;height:auto;max-height:380px;margin:8px 8px 0 4px;min-height:220px}
  .lyrics-stage{min-height:140px;max-height:220px}
  .right{grid-column:1 / -1;grid-row:2;height:auto;overflow:visible;padding:4px 8px 28px}
- body.no-lyrics .app{grid-template-columns:minmax(0,var(--split)) minmax(0,calc(100% - var(--split)));grid-template-rows:1fr;height:auto;min-height:100dvh;overflow:visible}
- body.no-lyrics .left,body.no-lyrics .right{height:auto;overflow:visible}
+ #p1,#p2,#p4,#p3{max-height:52dvh}
+ body.no-lyrics .app{grid-template-columns:minmax(0,var(--split)) minmax(0,calc(100% - var(--split)));grid-template-rows:1fr;height:100dvh;overflow:hidden}
+ body.no-lyrics .left,body.no-lyrics .right{position:static;height:100%;overflow-y:auto;overscroll-behavior:contain}
  body.no-lyrics .right{grid-column:2;grid-row:1;padding:8px 8px 28px 4px}
+ body.no-lyrics #p1,body.no-lyrics #p2,body.no-lyrics #p4,body.no-lyrics #p3{max-height:none;overflow-y:visible}
 }
 @media (min-width:960px){
  .app{max-width:none;display:grid;grid-template-columns:minmax(360px,var(--split)) minmax(280px,1fr) minmax(250px,24%);gap:6px;height:100vh;height:100dvh;overflow:hidden}
- .left,.lyrics-panel,.right{height:100%;overflow-y:auto;min-height:0;scrollbar-width:thin}
+ .left,.lyrics-panel,.right{position:static;height:100%;overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
+ #p1,#p2,#p4,#p3{max-height:none;overflow-y:visible}
  .left{grid-column:1;grid-row:1;padding:8px 2px 0 8px}
  .lyrics-panel{grid-column:2;grid-row:1;margin:8px 2px;max-height:none}
  .lyrics-stage{max-height:none;min-height:180px}
@@ -232,7 +236,7 @@ body.no-lyrics .lyrics-panel{display:none!important}
    <div class="r chk"><span>ข้ามเพลงที่เล่นไม่ได้อัตโนมัติ</span><input type="checkbox" id="s_skip"></div>
    <div class="r chk"><span>กันหน้าจอดับขณะเล่น</span><input type="checkbox" id="s_wake"></div>
    <div class="r"><button id="s_install" class="hide on">📲 ติดตั้งแอปลงมือถือ</button><p class="sub" id="s_hint"></p></div>
-   <p class="sub" style="margin-bottom:10px">เวอร์ชันเว็บ: 2026-12-10 r14</p><button id="s_reset">↺ คืนค่าเริ่มต้น</button>
+   <p class="sub" style="margin-bottom:10px">เวอร์ชันเว็บ: 2026-12-10 r15</p><button id="s_reset">↺ คืนค่าเริ่มต้น</button>
   </div></div>
  </div>
 </div>
